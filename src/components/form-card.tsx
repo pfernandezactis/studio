@@ -69,23 +69,18 @@ export default function FormCard({ form, onDelete }: FormCardProps) {
             </DropdownMenuTrigger>
             <DropdownMenuContent 
               align="end"
-              onPointerDownOutside={(e) => {
-                const target = e.target as HTMLElement;
-                if (target.closest('[data-radix-alert-dialog-content]')) {
-                  e.preventDefault();
-                }
-              }}
             >
-              <DropdownMenuItem asChild>
+              <DropdownMenuItem asChild onPointerDown={(e) => e.stopPropagation()}>
                   <Link href={`/forms/${form.id}/analysis`}><BarChart3 className="mr-2 h-4 w-4" /> Analizar</Link>
               </DropdownMenuItem>
-              <DropdownMenuItem><Share2 className="mr-2 h-4 w-4" /> Compartir</DropdownMenuItem>
+              <DropdownMenuItem onPointerDown={(e) => e.stopPropagation()}><Share2 className="mr-2 h-4 w-4" /> Compartir</DropdownMenuItem>
               <DropdownMenuItem 
                 className="text-destructive focus:text-destructive-foreground focus:bg-destructive"
                 onSelect={(e) => { 
                   e.preventDefault();
                   setIsDeleteDialogOpen(true);
                 }}
+                onPointerDown={(e) => e.stopPropagation()}
               >
                 <Trash2 className="mr-2 h-4 w-4" /> Eliminar
               </DropdownMenuItem>
