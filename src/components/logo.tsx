@@ -4,11 +4,12 @@ import Image from "next/image";
 const Logo = ({ className }: { className?: string }) => (
   <div className={cn("flex items-center", className)}>
     <Image
-      src="https://www.gobiernosantiago.cl/wp-content/uploads/2023/11/LOGO-GOBIERNO-SANTIAGO-CLAIM_COLOR.png"
+      src="https://distrito-co.cl/wp-content/uploads/2024/12/LOGO-GOBIERNO-SANTIAGO-FULL-BW2-HORIZONTAL.png"
       alt="Logo Gobierno de Santiago"
-      width={140}
-      height={75}
+      width={180}
+      height={40}
       priority
+      className="invert"
     />
   </div>
 );
