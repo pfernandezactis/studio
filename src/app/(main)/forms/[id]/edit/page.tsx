@@ -319,6 +319,7 @@ function DraggableFieldButton({ fieldType, children }: { fieldType: string, chil
 
   return (
       <Button
+          suppressHydrationWarning
           ref={setNodeRef}
           variant="outline"
           className="justify-start"
