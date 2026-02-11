@@ -60,9 +60,10 @@ export const mockForms: Form[] = [
 
 export type Question = {
   id: string;
-  type: "short-text" | "long-text" | "multiple-choice" | "checkboxes" | "select";
+  type: "short-text" | "long-text" | "multiple-choice" | "checkboxes" | "select" | "likert-scale" | "rating";
   label: string;
   options?: string[];
+  required?: boolean;
 };
 
 export const mockFormDetails: { [key: string]: Question[] } = {
@@ -72,6 +73,7 @@ export const mockFormDetails: { [key: string]: Question[] } = {
       type: "multiple-choice",
       label: "¿Cuál es su nivel de satisfacción con los servicios municipales?",
       options: ["Muy Satisfecho", "Satisfecho", "Neutral", "Insatisfecho", "Muy Insatisfecho"],
+      required: true,
     },
     {
       id: "q2",

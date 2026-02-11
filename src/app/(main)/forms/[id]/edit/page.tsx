@@ -81,8 +81,10 @@ import {
   PauseCircle,
   Play,
   CloudUpload,
+  Star,
 } from "lucide-react"
 import { mockForms, mockFormDetails, type Question } from "@/lib/mock-data"
+import { Switch } from "@/components/ui/switch"
 
 function renderQuestionInput(question: Question) {
   switch (question.type) {
@@ -119,6 +121,25 @@ function renderQuestionInput(question: Question) {
       )
     case "select":
        return <Input id={question.id} placeholder="Respuesta de lista desplegable" readOnly  className="bg-muted"/>
+    case "likert-scale":
+      return (
+        <div className="space-y-2">
+          {question.options?.map((opt, i) => (
+            <div key={i} className="flex items-center gap-2">
+              <div className="h-4 w-4 rounded-full border border-muted-foreground" />
+              <Label className="font-normal text-muted-foreground">{opt}</Label>
+            </div>
+          )) || <p className="text-sm text-muted-foreground">Añada opciones de respuesta</p>}
+        </div>
+      )
+    case "rating":
+      return (
+        <div className="flex items-center gap-1">
+          {Array.from({ length: 5 }).map((_, i) => (
+            <Star key={i} className="h-6 w-6 text-muted-foreground" />
+          ))}
+        </div>
+      )
     default:
       return <Input id={question.id} placeholder="Respuesta" readOnly className="bg-muted"/>
   }
@@ -135,7 +156,10 @@ function QuestionCard({ question }: { question: Question }) {
             <GripVertical className="h-6 w-6 text-muted-foreground" />
           </div>
           <div className="flex-1 space-y-2">
-            <Label htmlFor={question.id}>{question.label}</Label>
+            <Label htmlFor={question.id}>
+                {question.label}
+                {question.required && <span className="text-destructive ml-1">*</span>}
+            </Label>
             {renderQuestionInput(question)}
           </div>
         </div>
@@ -192,7 +216,7 @@ function SortableQuestionCard({
     onUpdateQuestion(question.id, { options: newOptions })
   }
   
-  const stopPropagation = (e: React.MouseEvent) => {
+  const stopPropagation = (e: React.MouseEvent | React.KeyboardEvent) => {
     e.stopPropagation();
   }
 
@@ -217,17 +241,21 @@ function SortableQuestionCard({
                 value={question.label}
                 onChange={handleLabelChange}
                 onClick={stopPropagation}
+                onKeyDown={stopPropagation}
                 placeholder="Escribe tu pregunta"
                 className="text-base h-auto p-1 -ml-1 border-0 shadow-none focus-visible:ring-0 focus-visible:bg-muted/50"
               />
             ) : (
-              <Label htmlFor={question.id} className="text-base font-normal">{question.label}</Label>
+              <Label htmlFor={question.id} className="text-base font-normal">
+                {question.label}
+                {question.required && <span className="text-destructive ml-1">*</span>}
+              </Label>
             )}
 
-            <div onClick={stopPropagation}>
+            <div onClick={stopPropagation} onKeyDown={stopPropagation}>
             {isSelected ? (
               <>
-                {["multiple-choice", "checkboxes", "select"].includes(
+                {["multiple-choice", "checkboxes", "select", "likert-scale"].includes(
                   question.type
                 ) && (
                   <div className="space-y-2">
@@ -237,6 +265,9 @@ function SortableQuestionCard({
                         className="flex items-center gap-2 group"
                       >
                         {question.type === "multiple-choice" && (
+                          <div className="h-4 w-4 rounded-full border border-muted-foreground" />
+                        )}
+                         {question.type === "likert-scale" && (
                           <div className="h-4 w-4 rounded-full border border-muted-foreground" />
                         )}
                         {question.type === "checkboxes" && (
@@ -263,7 +294,7 @@ function SortableQuestionCard({
                       </div>
                     ))}
                     <div className="flex items-center gap-2">
-                       {question.type === "multiple-choice" && (
+                       {(question.type === "multiple-choice" || question.type === "likert-scale") && (
                           <div className="h-4 w-4 rounded-full border border-transparent" />
                         )}
                         {question.type === "checkboxes" && (
@@ -298,6 +329,13 @@ function SortableQuestionCard({
                     className="bg-transparent border-b-2 border-dashed border-0 rounded-none shadow-none p-0 focus-visible:ring-0"
                   />
                 )}
+                 {question.type === 'rating' && (
+                    <div className="flex items-center gap-1 py-2">
+                        {Array.from({ length: 5 }).map((_, i) => (
+                            <Star key={i} className="h-6 w-6 text-muted" />
+                        ))}
+                    </div>
+                )}
               </>
             ) : (
               renderQuestionInput(question)
@@ -308,10 +346,18 @@ function SortableQuestionCard({
         {isSelected && (
           <>
             <Separator />
-            <div className="p-2 flex justify-end items-center">
-              <Button variant="ghost" size="icon" onClick={() => onDeleteQuestion(question.id)}>
-                <Trash2 className="h-5 w-5 text-muted-foreground hover:text-destructive" />
-              </Button>
+            <div className="p-2 flex justify-between items-center">
+                <div className="flex items-center gap-2 px-2" onClick={(e) => e.stopPropagation()}>
+                    <Switch
+                        id={`required-${question.id}`}
+                        checked={!!question.required}
+                        onCheckedChange={(checked) => onUpdateQuestion(question.id, { required: checked })}
+                    />
+                    <Label htmlFor={`required-${question.id}`}>Obligatorio</Label>
+                </div>
+                <Button variant="ghost" size="icon" onClick={() => onDeleteQuestion(question.id)}>
+                    <Trash2 className="h-5 w-5 text-muted-foreground hover:text-destructive" />
+                </Button>
             </div>
           </>
         )}
@@ -356,7 +402,9 @@ const typeLabels: Record<string, string> = {
   'long-text': "Texto largo",
   'multiple-choice': "Opción Múltiple",
   'checkboxes': "Casillas de Verificación",
-  'select': "Lista Desplegable"
+  'select': "Lista Desplegable",
+  'likert-scale': 'Escala de Likert',
+  'rating': 'Calificación'
 };
 
 export default function FormEditorPage() {
@@ -486,7 +534,12 @@ export default function FormEditorPage() {
             id: `q_${Date.now()}`,
             type: fieldType,
             label: `${typeLabels[fieldType] || 'Campo'} sin título`,
-            options: ['multiple-choice', 'checkboxes', 'select'].includes(fieldType) ? ['Opción 1'] : undefined,
+            options: ['multiple-choice', 'checkboxes', 'select'].includes(fieldType) 
+                        ? ['Opción 1'] 
+                        : fieldType === 'likert-scale' 
+                            ? ['Muy en desacuerdo', 'En desacuerdo', 'Neutral', 'De acuerdo', 'Muy de acuerdo']
+                            : undefined,
+            required: false,
         };
 
         if (overId === 'form-canvas-droppable-empty') {
@@ -606,7 +659,7 @@ export default function FormEditorPage() {
                 </DialogHeader>
                 <div className="flex items-center space-x-2">
                   <Input value={formUrl} readOnly />
-                  <Button onClick={handleCopyUrl} size="icon" className="shrink-0">
+                  <Button onClick={handleCopyUrl} size="icon" className="shrink-0" suppressHydrationWarning>
                     {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
                   </Button>
                 </div>
@@ -661,7 +714,7 @@ export default function FormEditorPage() {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <Accordion type="single" collapsible defaultValue="item-1">
+                <Accordion type="single" collapsible defaultValue="item-1" className="w-full">
                   <AccordionItem value="item-1">
                     <AccordionTrigger>Campos de Texto</AccordionTrigger>
                     <AccordionContent className="grid gap-2">
@@ -675,6 +728,13 @@ export default function FormEditorPage() {
                       <DraggableFieldButton fieldType="multiple-choice">Opción Múltiple</DraggableFieldButton>
                       <DraggableFieldButton fieldType="checkboxes">Casillas de Verificación</DraggableFieldButton>
                       <DraggableFieldButton fieldType="select">Lista Desplegable</DraggableFieldButton>
+                    </AccordionContent>
+                  </AccordionItem>
+                   <AccordionItem value="item-3">
+                    <AccordionTrigger>Escalas</AccordionTrigger>
+                    <AccordionContent className="grid gap-2">
+                      <DraggableFieldButton fieldType="likert-scale">Escala de Likert</DraggableFieldButton>
+                      <DraggableFieldButton fieldType="rating">Calificación</DraggableFieldButton>
                     </AccordionContent>
                   </AccordionItem>
                 </Accordion>

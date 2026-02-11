@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import Link from "next/link";
@@ -25,18 +26,24 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { AlertCircle } from "lucide-react";
+import { AlertCircle, Star } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useToast } from "@/hooks/use-toast";
+import { cn } from "@/lib/utils";
 
-function renderFormControl(question: Question) {
+function renderFormControl(
+    question: Question, 
+    value: any, 
+    onChange: (value: any) => void
+) {
   switch (question.type) {
     case "short-text":
-      return <Input id={question.id} placeholder="Tu respuesta" />;
+      return <Input id={question.id} placeholder="Tu respuesta" value={value || ""} onChange={e => onChange(e.target.value)} />;
     case "long-text":
-      return <Textarea id={question.id} placeholder="Tu respuesta" />;
+      return <Textarea id={question.id} placeholder="Tu respuesta" value={value || ""} onChange={e => onChange(e.target.value)} />;
     case "multiple-choice":
       return (
-        <RadioGroup id={question.id} className="space-y-2">
+        <RadioGroup id={question.id} className="space-y-2" value={value} onValueChange={onChange}>
           {question.options?.map((opt) => (
             <div key={opt} className="flex items-center space-x-2">
               <RadioGroupItem value={opt} id={`${question.id}-${opt}`} />
@@ -48,11 +55,23 @@ function renderFormControl(question: Question) {
         </RadioGroup>
       );
     case "checkboxes":
+        const checkedValues = value || [];
+        const handleCheckboxChange = (option: string, checked: boolean) => {
+            if (checked) {
+                onChange([...checkedValues, option]);
+            } else {
+                onChange(checkedValues.filter((v: string) => v !== option));
+            }
+        };
       return (
         <div id={question.id} className="space-y-2">
           {question.options?.map((opt) => (
             <div key={opt} className="flex items-center space-x-2">
-              <Checkbox id={`${question.id}-${opt}`} />
+              <Checkbox 
+                id={`${question.id}-${opt}`} 
+                checked={checkedValues.includes(opt)}
+                onCheckedChange={(checked) => handleCheckboxChange(opt, !!checked)}
+              />
               <Label htmlFor={`${question.id}-${opt}`} className="font-normal">
                 {opt}
               </Label>
@@ -62,7 +81,7 @@ function renderFormControl(question: Question) {
       );
     case "select":
       return (
-        <Select>
+        <Select value={value} onValueChange={onChange}>
           <SelectTrigger id={question.id}>
             <SelectValue placeholder="Selecciona una opción" />
           </SelectTrigger>
@@ -75,6 +94,35 @@ function renderFormControl(question: Question) {
           </SelectContent>
         </Select>
       );
+    case 'likert-scale':
+      return (
+        <RadioGroup id={question.id} value={value} onValueChange={onChange} className="space-y-1">
+          {question.options?.map((opt) => (
+            <div key={opt} className="flex items-center space-x-2">
+              <RadioGroupItem value={opt} id={`${question.id}-${opt}`} />
+              <Label htmlFor={`${question.id}-${opt}`} className="font-normal">
+                {opt}
+              </Label>
+            </div>
+          ))}
+        </RadioGroup>
+      );
+    case 'rating':
+        const ratingValue = value || 0;
+        return (
+            <div className="flex items-center gap-1">
+                {[1, 2, 3, 4, 5].map((star) => (
+                    <Star
+                        key={star}
+                        className={cn(
+                            "h-7 w-7 cursor-pointer",
+                            star <= ratingValue ? "text-yellow-400 fill-yellow-400" : "text-muted-foreground"
+                        )}
+                        onClick={() => onChange(star)}
+                    />
+                ))}
+            </div>
+        );
     default:
       return null;
   }
@@ -84,26 +132,58 @@ export default function PublicFormPage() {
   const params = useParams<{ id: string }>();
 
   const [form, setForm] = React.useState<Form & { questions?: Question[] } | null | undefined>(undefined);
+  const { toast } = useToast();
+  const [answers, setAnswers] = React.useState<Record<string, any>>({});
+  const [isSubmitting, setIsSubmitting] = React.useState(false);
 
   React.useEffect(() => {
     if (params.id) {
         const savedDataString = localStorage.getItem(`form-data-${params.id}`);
+        let formData = null;
         if (savedDataString) {
-            const savedData = JSON.parse(savedDataString);
-            setForm(savedData);
+            formData = JSON.parse(savedDataString);
         } else {
-            // Fallback to mock data for forms that haven't been edited
             const mockForm = mockForms.find((f) => f.id === params.id);
             if (mockForm) {
                 const mockQuestions = mockFormDetails[params.id as keyof typeof mockFormDetails];
-                setForm({ ...mockForm, questions: mockQuestions ?? [] });
-            } else {
-                setForm(null); // Truly not found
+                formData = { ...mockForm, questions: mockQuestions ?? [] };
             }
         }
+        setForm(formData);
     }
   }, [params.id]);
 
+  const handleAnswerChange = (questionId: string, value: any) => {
+    setAnswers(prev => ({ ...prev, [questionId]: value }));
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+      e.preventDefault();
+      if (isSubmitting) return;
+
+      for (const question of (form?.questions ?? [])) {
+          if (question.required && (answers[question.id] === undefined || answers[question.id] === '' || (Array.isArray(answers[question.id]) && answers[question.id].length === 0))) {
+              toast({
+                  variant: "destructive",
+                  title: "Respuesta requerida",
+                  description: `Por favor, responde la pregunta: "${question.label}"`,
+              });
+              return;
+          }
+      }
+      
+      setIsSubmitting(true);
+      console.log("Form submitted:", answers);
+
+      setTimeout(() => {
+          setIsSubmitting(false);
+          toast({
+              title: "¡Gracias!",
+              description: "Tus respuestas han sido enviadas.",
+          });
+          // Here you might want to redirect or show a thank you message in place of the form
+      }, 1000);
+  };
 
   if (form === undefined) {
     return (
@@ -126,7 +206,6 @@ export default function PublicFormPage() {
         </Card>
     );
   }
-
 
   if (!form || form.status === "draft") {
     return (
@@ -172,17 +251,18 @@ export default function PublicFormPage() {
         )}
       </CardHeader>
       <CardContent>
-        <form className="space-y-8 mt-6">
+        <form className="space-y-8 mt-6" onSubmit={handleSubmit}>
           {(form.questions ?? []).map((q) => (
             <div key={q.id} className="grid w-full items-center gap-3">
               <Label htmlFor={q.id} className="text-base">
                 {q.label}
+                {q.required && <span className="text-destructive ml-1">*</span>}
               </Label>
-              {renderFormControl(q)}
+              {renderFormControl(q, answers[q.id], (value) => handleAnswerChange(q.id, value))}
             </div>
           ))}
-          <Button type="submit" size="lg" className="w-full sm:w-auto">
-            Enviar respuestas
+          <Button type="submit" size="lg" className="w-full sm:w-auto" disabled={isSubmitting}>
+             {isSubmitting ? "Enviando..." : "Enviar respuestas"}
           </Button>
         </form>
       </CardContent>
