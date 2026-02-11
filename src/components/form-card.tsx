@@ -41,7 +41,8 @@ export default function FormCard({ form, onDelete }: FormCardProps) {
   const creationDate = format(parseISO(form.createdAt), "dd 'de' MMMM, yyyy", { locale: es });
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
 
-  const handleDelete = () => {
+  const handleDelete = (e: React.MouseEvent) => {
+    e.stopPropagation();
     onDelete(form.id);
     setIsDeleteDialogOpen(false);
   }
