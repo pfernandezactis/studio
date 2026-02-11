@@ -14,7 +14,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { MoreHorizontal, Edit, BarChart3, Share2, Trash2 } from "lucide-react";
+import { MoreHorizontal, BarChart3, Share2, Trash2 } from "lucide-react";
 import type { Form } from "@/lib/mock-data";
 import { format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
@@ -29,6 +29,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import * as React from "react";
+import { useRouter } from "next/navigation";
 
 type FormCardProps = {
   form: Form;
@@ -36,6 +37,7 @@ type FormCardProps = {
 };
 
 export default function FormCard({ form, onDelete }: FormCardProps) {
+  const router = useRouter();
   const creationDate = format(parseISO(form.createdAt), "dd 'de' MMMM, yyyy", { locale: es });
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
 
@@ -44,9 +46,17 @@ export default function FormCard({ form, onDelete }: FormCardProps) {
     setIsDeleteDialogOpen(false);
   }
 
+  const handleCardClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    // Do not navigate if clicking on the dropdown menu trigger button or its children
+    if ((e.target as HTMLElement).closest('button[data-radix-dropdown-menu-trigger]')) {
+        return;
+    }
+    router.push(`/forms/${form.id}/edit`);
+  };
+
   return (
     <>
-      <Card className="flex flex-col bg-card/80 backdrop-blur-sm border-white/20 shadow-soft">
+      <Card onClick={handleCardClick} className="flex flex-col bg-card/80 backdrop-blur-sm border-white/20 shadow-soft cursor-pointer hover:shadow-lg transition-shadow">
         <CardHeader className="flex flex-row items-start justify-between gap-4">
           <div className="flex-1">
             <CardTitle className="text-base font-semibold leading-snug">{form.title}</CardTitle>
@@ -58,9 +68,6 @@ export default function FormCard({ form, onDelete }: FormCardProps) {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem asChild>
-                <Link href={`/forms/${form.id}/edit`}><Edit className="mr-2 h-4 w-4" /> Editar</Link>
-              </DropdownMenuItem>
               <DropdownMenuItem asChild>
                   <Link href={`/forms/${form.id}/analysis`}><BarChart3 className="mr-2 h-4 w-4" /> Analizar</Link>
               </DropdownMenuItem>
