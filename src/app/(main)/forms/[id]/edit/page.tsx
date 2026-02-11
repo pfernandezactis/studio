@@ -353,35 +353,60 @@ const typeLabels: Record<string, string> = {
 export default function FormEditorPage() {
   const params = useParams<{ id: string }>();
   const isNewForm = params.id === "new"
-  const initialForm = isNewForm ? null : mockForms.find((f) => f.id === params.id)
   
-  const [formTitle, setFormTitle] = React.useState(isNewForm ? "Nuevo Formulario" : initialForm?.title ?? "Editar Formulario");
-  const [formDescription, setFormDescription] = React.useState(isNewForm ? "Descripción del formulario (opcional)" : (initialForm?.description ?? ""));
-  const [questions, setQuestions] = React.useState<Question[]>([])
-  const [activeId, setActiveId] = React.useState<string | null>(null)
+  const [formTitle, setFormTitle] = React.useState("");
+  const [formDescription, setFormDescription] = React.useState("");
+  const [questions, setQuestions] = React.useState<Question[]>([]);
+  const [activeId, setActiveId] = React.useState<string | null>(null);
   const [selectedQuestionId, setSelectedQuestionId] = React.useState<string | null>(null);
   
-  const [formStatus, setFormStatus] = React.useState(isNewForm ? 'draft' : (initialForm?.status ?? 'draft'));
+  const [formStatus, setFormStatus] = React.useState<'draft' | 'published' | 'paused'>('draft');
   const [saveStatus, setSaveStatus] = React.useState<'saved' | 'saving'>('saved');
+  const [isLoaded, setIsLoaded] = React.useState(false);
 
   const [copied, setCopied] = React.useState(false);
   const formUrl = typeof window !== 'undefined' ? `${window.location.origin}/f/${params.id}` : '';
 
   React.useEffect(() => {
+    const savedDataString = localStorage.getItem(`form-data-${params.id}`);
+    if (savedDataString) {
+      const savedData = JSON.parse(savedDataString);
+      setFormTitle(savedData.title);
+      setFormDescription(savedData.description);
+      setQuestions(savedData.questions);
+      setFormStatus(savedData.status);
+    } else {
+      const initialForm = mockForms.find((f) => f.id === params.id);
+      setFormTitle(isNewForm ? "Nuevo Formulario" : initialForm?.title ?? "Editar Formulario");
+      setFormDescription(isNewForm ? "Descripción del formulario (opcional)" : (initialForm?.description ?? ""));
+      const details = mockFormDetails[params.id as keyof typeof mockFormDetails];
+      setQuestions(isNewForm ? [] : (details ?? []));
+      setFormStatus(isNewForm ? 'draft' : (initialForm?.status ?? 'draft'));
+    }
+    setIsLoaded(true);
+  }, [params.id, isNewForm]);
+
+  React.useEffect(() => {
+    if (!isLoaded) return;
+
     setSaveStatus('saving');
+    const originalForm = mockForms.find(f => f.id === params.id);
+    const formData = {
+        id: params.id,
+        title: formTitle,
+        description: formDescription,
+        questions: questions,
+        status: formStatus,
+        createdAt: originalForm?.createdAt || new Date().toISOString(),
+        responseCount: originalForm?.responseCount || 0,
+    };
+    localStorage.setItem(`form-data-${params.id}`, JSON.stringify(formData));
+
     const timer = setTimeout(() => {
         setSaveStatus('saved');
     }, 1000);
     return () => clearTimeout(timer);
-  }, [formTitle, formDescription, questions]);
-
-  React.useEffect(() => {
-    const details = mockFormDetails[params.id as keyof typeof mockFormDetails]
-    setQuestions(isNewForm ? [] : details ?? [])
-    if (!isNewForm && details?.length > 0) {
-      setSelectedQuestionId(details[0].id)
-    }
-  }, [isNewForm, params.id])
+  }, [formTitle, formDescription, questions, formStatus, params.id, isLoaded]);
 
   const sensors = useSensors(
     useSensor(PointerSensor),

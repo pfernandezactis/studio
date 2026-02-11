@@ -1,8 +1,10 @@
+
 "use client";
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { mockForms, mockFormDetails, type Question } from "@/lib/mock-data";
+import * as React from "react";
+import { mockForms, mockFormDetails, type Form, type Question } from "@/lib/mock-data";
 import {
   Card,
   CardContent,
@@ -24,6 +26,7 @@ import {
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { AlertCircle } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
 
 function renderFormControl(question: Question) {
   switch (question.type) {
@@ -80,11 +83,53 @@ function renderFormControl(question: Question) {
 export default function PublicFormPage() {
   const params = useParams<{ id: string }>();
 
-  // NOTE: In a real app, you'd fetch this data from a database.
-  // The status is read from the mock data, so changes in the editor
-  // won't be reflected here unless persisted.
-  const form = mockForms.find((f) => f.id === params.id);
-  const questions = mockFormDetails[params.id as keyof typeof mockFormDetails];
+  const [form, setForm] = React.useState<Form & { questions?: Question[] } | null | undefined>(undefined);
+  const [questions, setQuestions] = React.useState<Question[]>([]);
+
+  React.useEffect(() => {
+    if (params.id) {
+        const savedDataString = localStorage.getItem(`form-data-${params.id}`);
+        if (savedDataString) {
+            const savedData = JSON.parse(savedDataString);
+            setForm(savedData);
+            setQuestions(savedData.questions ?? []);
+        } else {
+            // Fallback to mock data
+            const mockForm = mockForms.find((f) => f.id === params.id);
+            if (mockForm) {
+                const mockQuestions = mockFormDetails[params.id as keyof typeof mockFormDetails];
+                setForm(mockForm);
+                setQuestions(mockQuestions ?? []);
+            } else {
+                setForm(null);
+            }
+        }
+    }
+  }, [params.id]);
+
+
+  if (form === undefined) {
+    return (
+        <Card className="w-full max-w-2xl bg-card/80 backdrop-blur-sm border-white/20 shadow-soft">
+            <CardHeader>
+                <Skeleton className="h-8 w-3/4" />
+                <Skeleton className="h-4 w-full mt-2" />
+            </CardHeader>
+            <CardContent className="space-y-8 mt-6">
+                <div className="grid w-full items-center gap-3">
+                    <Skeleton className="h-6 w-1/2" />
+                    <Skeleton className="h-10 w-full" />
+                </div>
+                <div className="grid w-full items-center gap-3">
+                    <Skeleton className="h-6 w-1/2" />
+                    <Skeleton className="h-20 w-full" />
+                </div>
+                 <Skeleton className="h-12 w-full sm:w-40" />
+            </CardContent>
+        </Card>
+    );
+  }
+
 
   if (!form || !questions || form.status === "draft") {
     return (
