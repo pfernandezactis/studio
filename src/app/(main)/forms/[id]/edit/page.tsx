@@ -52,7 +52,7 @@ import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { Separator } from "@/components/ui/separator"
-import { Share2, GripVertical, Trash2, PlusCircle } from "lucide-react"
+import { Share2, GripVertical, Trash2, PlusCircle, X } from "lucide-react"
 import { mockForms, mockFormDetails, type Question } from "@/lib/mock-data"
 
 function renderQuestionInput(question: Question) {
@@ -115,7 +115,19 @@ function QuestionCard({ question }: { question: Question }) {
   )
 }
 
-function SortableQuestionCard({ question, isSelected, onClick }: { question: Question, isSelected: boolean, onClick: () => void }) {
+function SortableQuestionCard({
+  question,
+  isSelected,
+  onClick,
+  onUpdateQuestion,
+  onDeleteQuestion,
+}: {
+  question: Question
+  isSelected: boolean
+  onClick: () => void
+  onUpdateQuestion: (id: string, props: Partial<Question>) => void
+  onDeleteQuestion: (id: string) => void
+}) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
     useSortable({ id: question.id })
 
@@ -126,23 +138,154 @@ function SortableQuestionCard({ question, isSelected, onClick }: { question: Que
     opacity: isDragging ? 0 : 1,
   }
 
+  const handleLabelChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    onUpdateQuestion(question.id, { label: e.target.value })
+  }
+
+  const handleOptionChange = (optionIndex: number, newText: string) => {
+    const newOptions = [...(question.options || [])]
+    newOptions[optionIndex] = newText
+    onUpdateQuestion(question.id, { options: newOptions })
+  }
+
+  const addOption = () => {
+    const newOptions = [
+      ...(question.options || []),
+      `Opción ${(question.options?.length || 0) + 1}`,
+    ]
+    onUpdateQuestion(question.id, { options: newOptions })
+  }
+
+  const removeOption = (optionIndex: number) => {
+    const newOptions = (question.options || []).filter(
+      (_, i) => i !== optionIndex
+    )
+    onUpdateQuestion(question.id, { options: newOptions })
+  }
+  
+  const stopPropagation = (e: React.MouseEvent) => {
+    e.stopPropagation();
+  }
+
   return (
     <div ref={setNodeRef} style={style} {...attributes} onClick={onClick}>
-      <Card className={cn("bg-card shadow-soft", isSelected && "ring-2 ring-primary")}>
-        <CardContent className="pt-6">
-          <div className="flex items-start gap-4">
-            <div
-              {...listeners}
-              className="mt-2 cursor-grab active:cursor-grabbing touch-none"
-            >
-              <GripVertical className="h-6 w-6 text-muted-foreground" />
-            </div>
-            <div className="flex-1 space-y-2">
-              <Label htmlFor={question.id}>{question.label}</Label>
-              {renderQuestionInput(question)}
+      <Card
+        className={cn(
+          "bg-card shadow-soft transition-all",
+          isSelected ? "ring-2 ring-primary" : "border-transparent hover:shadow-md"
+        )}
+      >
+        <div className="flex items-start gap-4 p-6">
+          <div
+            {...listeners}
+            className="mt-2 cursor-grab active:cursor-grabbing touch-none"
+          >
+            <GripVertical className="h-6 w-6 text-muted-foreground" />
+          </div>
+          <div className="flex-1 space-y-4">
+            {isSelected ? (
+              <Input
+                value={question.label}
+                onChange={handleLabelChange}
+                onClick={stopPropagation}
+                placeholder="Escribe tu pregunta"
+                className="text-base h-auto p-1 -ml-1 border-0 shadow-none focus-visible:ring-0 focus-visible:bg-muted/50"
+              />
+            ) : (
+              <Label htmlFor={question.id} className="text-base font-normal">{question.label}</Label>
+            )}
+
+            <div onClick={stopPropagation}>
+            {isSelected ? (
+              <>
+                {["multiple-choice", "checkboxes", "select"].includes(
+                  question.type
+                ) && (
+                  <div className="space-y-2">
+                    {(question.options || []).map((option, index) => (
+                      <div
+                        key={index}
+                        className="flex items-center gap-2 group"
+                      >
+                        {question.type === "multiple-choice" && (
+                          <div className="h-4 w-4 rounded-full border border-muted-foreground" />
+                        )}
+                        {question.type === "checkboxes" && (
+                          <div className="h-4 w-4 rounded-sm border border-muted-foreground" />
+                        )}
+                         {question.type === "select" && (
+                          <span className="text-muted-foreground text-sm w-6 text-center">{index+1}.</span>
+                        )}
+                        <Input
+                          value={option}
+                          onChange={(e) =>
+                            handleOptionChange(index, e.target.value)
+                          }
+                          className="h-9 border-0 hover:bg-muted/50 focus-visible:ring-0 focus-visible:bg-muted/50"
+                        />
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => removeOption(index)}
+                          className="shrink-0 h-8 w-8 opacity-0 group-hover:opacity-100"
+                        >
+                          <X className="h-4 w-4 text-muted-foreground" />
+                        </Button>
+                      </div>
+                    ))}
+                    <div className="flex items-center gap-2">
+                       {question.type === "multiple-choice" && (
+                          <div className="h-4 w-4 rounded-full border border-transparent" />
+                        )}
+                        {question.type === "checkboxes" && (
+                          <div className="h-4 w-4 rounded-sm border border-transparent" />
+                        )}
+                         {question.type === "select" && (
+                          <span className="w-6"></span>
+                        )}
+                      <Button
+                        variant="link"
+                        size="sm"
+                        onClick={addOption}
+                        className="text-primary p-0 h-auto"
+                      >
+                        Añadir opción
+                      </Button>
+                    </div>
+                  </div>
+                )}
+
+                {question.type === "short-text" && (
+                  <Input
+                    placeholder="Respuesta de texto corto"
+                    readOnly
+                    className="bg-transparent border-b-2 border-dashed border-0 rounded-none shadow-none p-0 focus-visible:ring-0 w-1/2"
+                  />
+                )}
+                {question.type === "long-text" && (
+                  <Textarea
+                    placeholder="Respuesta de texto largo"
+                    readOnly
+                    className="bg-transparent border-b-2 border-dashed border-0 rounded-none shadow-none p-0 focus-visible:ring-0"
+                  />
+                )}
+              </>
+            ) : (
+              renderQuestionInput(question)
+            )}
             </div>
           </div>
-        </CardContent>
+        </div>
+        {isSelected && (
+          <>
+            <Separator />
+            <div className="p-2 flex justify-end items-center">
+              <Button variant="ghost" size="icon" onClick={() => onDeleteQuestion(question.id)}>
+                <Trash2 className="h-5 w-5 text-muted-foreground hover:text-destructive" />
+              </Button>
+            </div>
+          </>
+        )}
       </Card>
     </div>
   )
@@ -186,85 +329,6 @@ const typeLabels: Record<string, string> = {
   'select': "Lista Desplegable"
 };
 
-function QuestionPropertiesPanel({ 
-  question, 
-  onUpdateQuestion, 
-  onDeleteQuestion 
-}: { 
-  question: Question, 
-  onUpdateQuestion: (id: string, props: Partial<Question>) => void, 
-  onDeleteQuestion: (id: string) => void 
-}) {
-    const handleLabelChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-        onUpdateQuestion(question.id, { label: e.target.value });
-    };
-    
-    const handleOptionChange = (optionIndex: number, newText: string) => {
-        const newOptions = [...(question.options || [])];
-        newOptions[optionIndex] = newText;
-        onUpdateQuestion(question.id, { options: newOptions });
-    };
-
-    const addOption = () => {
-        const newOptions = [...(question.options || []), `Opción ${ (question.options?.length || 0) + 1 }`];
-        onUpdateQuestion(question.id, { options: newOptions });
-    };
-    
-    const removeOption = (optionIndex: number) => {
-        const newOptions = (question.options || []).filter((_, i) => i !== optionIndex)
-        onUpdateQuestion(question.id, { options: newOptions });
-    };
-
-    return (
-        <Card>
-            <CardHeader>
-                <CardTitle>Propiedades del Campo</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-                <div className="space-y-2">
-                    <Label htmlFor="question-label">Texto de la Pregunta</Label>
-                    <Textarea
-                        id="question-label"
-                        value={question.label}
-                        onChange={handleLabelChange}
-                        rows={3}
-                    />
-                </div>
-
-                {['multiple-choice', 'checkboxes', 'select'].includes(question.type) && (
-                    <div className="space-y-2">
-                        <Label>Opciones</Label>
-                        <div className="space-y-2 max-h-60 overflow-y-auto pr-2">
-                            {(question.options || []).map((option, index) => (
-                                <div key={index} className="flex items-center gap-2">
-                                    <Input 
-                                        value={option}
-                                        onChange={(e) => handleOptionChange(index, e.target.value)}
-                                    />
-                                    <Button variant="ghost" size="icon" className="shrink-0" onClick={() => removeOption(index)}>
-                                        <Trash2 className="h-4 w-4 text-muted-foreground" />
-                                    </Button>
-                                </div>
-                            ))}
-                        </div>
-                        <Button variant="outline" size="sm" onClick={addOption}>
-                            <PlusCircle className="mr-2 h-4 w-4" />
-                            Añadir opción
-                        </Button>
-                    </div>
-                )}
-                
-                <Separator />
-
-                <Button variant="outline" className="w-full" onClick={() => onDeleteQuestion(question.id)}>
-                    <Trash2 className="mr-2 h-4 w-4" />
-                    Eliminar Pregunta
-                </Button>
-            </CardContent>
-        </Card>
-    );
-}
-
 export default function FormEditorPage({ params }: { params: { id: string } }) {
   const isNewForm = params.id === "new"
   const form = isNewForm ? null : mockForms.find((f) => f.id === params.id)
@@ -274,12 +338,11 @@ export default function FormEditorPage({ params }: { params: { id: string } }) {
   const [activeId, setActiveId] = React.useState<string | null>(null)
   const [selectedQuestionId, setSelectedQuestionId] = React.useState<string | null>(null);
 
-  const selectedQuestion = React.useMemo(() => {
-    return questions.find(q => q.id === selectedQuestionId) || null;
-  }, [selectedQuestionId, questions]);
-
   React.useEffect(() => {
     setQuestions(isNewForm ? [] : mockFormDetails[params.id] ?? [])
+    if (!isNewForm) {
+      setSelectedQuestionId(mockFormDetails[params.id]?.[0]?.id ?? null)
+    }
   }, [isNewForm, params.id])
 
   const sensors = useSensors(
@@ -295,7 +358,9 @@ export default function FormEditorPage({ params }: { params: { id: string } }) {
 
   function handleDeleteQuestion(questionId: string) {
       setQuestions(qs => qs.filter(q => q.id !== questionId));
-      setSelectedQuestionId(null);
+      if (selectedQuestionId === questionId) {
+        setSelectedQuestionId(null);
+      }
   }
 
   function handleDragStart(event: DragStartEvent) {
@@ -416,7 +481,7 @@ export default function FormEditorPage({ params }: { params: { id: string } }) {
         onDragStart={handleDragStart}
         onDragEnd={handleDragEnd}
       >
-        <div className="grid md:grid-cols-[280px_1fr_320px] gap-8 flex-1">
+        <div className="grid md:grid-cols-[280px_1fr] gap-8 flex-1">
           <div className="flex flex-col gap-6">
             <Card>
               <CardHeader>
@@ -448,7 +513,7 @@ export default function FormEditorPage({ params }: { params: { id: string } }) {
           </div>
 
           <div 
-            className="bg-muted/30 p-6 rounded-lg border"
+            className="bg-muted/30 p-6 rounded-lg border -m-6 -mt-2"
             onClick={(e) => {
               if (e.target === e.currentTarget) {
                 setSelectedQuestionId(null)
@@ -480,6 +545,8 @@ export default function FormEditorPage({ params }: { params: { id: string } }) {
                           question={q} 
                           isSelected={selectedQuestionId === q.id}
                           onClick={() => setSelectedQuestionId(q.id)}
+                          onUpdateQuestion={handleUpdateQuestion}
+                          onDeleteQuestion={handleDeleteQuestion}
                         />
                       ))
                     ) : (
@@ -488,28 +555,6 @@ export default function FormEditorPage({ params }: { params: { id: string } }) {
                   </div>
                 </SortableContext>
             </div>
-          </div>
-          
-          <div>
-            {selectedQuestion ? (
-                <QuestionPropertiesPanel
-                    key={selectedQuestion.id}
-                    question={selectedQuestion}
-                    onUpdateQuestion={handleUpdateQuestion}
-                    onDeleteQuestion={handleDeleteQuestion}
-                />
-            ) : (
-              <Card className="sticky top-24">
-                <CardHeader>
-                  <CardTitle>Propiedades</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="p-4 text-center text-muted-foreground border-2 border-dashed rounded-lg">
-                      <p>Selecciona un campo para ver sus propiedades.</p>
-                  </div>
-                </CardContent>
-              </Card>
-            )}
           </div>
         </div>
         <DragOverlay>
