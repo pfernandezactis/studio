@@ -84,7 +84,6 @@ export default function PublicFormPage() {
   const params = useParams<{ id: string }>();
 
   const [form, setForm] = React.useState<Form & { questions?: Question[] } | null | undefined>(undefined);
-  const [questions, setQuestions] = React.useState<Question[]>([]);
 
   React.useEffect(() => {
     if (params.id) {
@@ -92,16 +91,14 @@ export default function PublicFormPage() {
         if (savedDataString) {
             const savedData = JSON.parse(savedDataString);
             setForm(savedData);
-            setQuestions(savedData.questions ?? []);
         } else {
-            // Fallback to mock data
+            // Fallback to mock data for forms that haven't been edited
             const mockForm = mockForms.find((f) => f.id === params.id);
             if (mockForm) {
                 const mockQuestions = mockFormDetails[params.id as keyof typeof mockFormDetails];
-                setForm(mockForm);
-                setQuestions(mockQuestions ?? []);
+                setForm({ ...mockForm, questions: mockQuestions ?? [] });
             } else {
-                setForm(null);
+                setForm(null); // Truly not found
             }
         }
     }
@@ -131,7 +128,7 @@ export default function PublicFormPage() {
   }
 
 
-  if (!form || !questions || form.status === "draft") {
+  if (!form || form.status === "draft") {
     return (
       <Card className="w-full max-w-2xl bg-card/80 backdrop-blur-sm border-white/20 shadow-soft p-8 text-center">
         <CardHeader>
@@ -176,7 +173,7 @@ export default function PublicFormPage() {
       </CardHeader>
       <CardContent>
         <form className="space-y-8 mt-6">
-          {questions.map((q) => (
+          {(form.questions ?? []).map((q) => (
             <div key={q.id} className="grid w-full items-center gap-3">
               <Label htmlFor={q.id} className="text-base">
                 {q.label}
