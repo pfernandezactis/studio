@@ -75,7 +75,7 @@ export default function AppSidebar() {
       <SidebarFooter>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" className="h-14 w-full justify-start px-2">
+            <Button suppressHydrationWarning variant="ghost" className="h-14 w-full justify-start px-2">
                 <div className="flex justify-between items-center w-full">
                     <div className="flex items-center gap-2">
                         {userAvatar && (
