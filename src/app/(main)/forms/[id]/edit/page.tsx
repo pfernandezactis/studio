@@ -1,3 +1,4 @@
+
 "use client"
 
 import * as React from "react"
@@ -22,6 +23,7 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable"
 import { CSS } from "@dnd-kit/utilities"
+import { cn } from "@/lib/utils"
 
 import {
   Breadcrumb,
@@ -49,6 +51,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
+import { Separator } from "@/components/ui/separator"
 import { Share2, GripVertical, Trash2, PlusCircle } from "lucide-react"
 import { mockForms, mockFormDetails, type Question } from "@/lib/mock-data"
 
@@ -60,18 +63,35 @@ function renderQuestionInput(question: Question) {
           id={question.id}
           placeholder="Respuesta de texto largo"
           readOnly
+          className="bg-muted"
         />
       )
     case "multiple-choice":
       return (
-        <Input
-          id={question.id}
-          placeholder="Respuesta de opción múltiple"
-          readOnly
-        />
+        <div className="space-y-2">
+          {question.options?.map((opt, i) => (
+            <div key={i} className="flex items-center gap-2">
+              <div className="h-4 w-4 rounded-full border border-muted-foreground" />
+              <Label className="font-normal text-muted-foreground">{opt}</Label>
+            </div>
+          )) || <p className="text-sm text-muted-foreground">Añada opciones de respuesta</p>}
+        </div>
       )
+    case "checkboxes":
+      return (
+        <div className="space-y-2">
+          {question.options?.map((opt, i) => (
+            <div key={i} className="flex items-center gap-2">
+              <div className="h-4 w-4 rounded-sm border border-muted-foreground" />
+              <Label className="font-normal text-muted-foreground">{opt}</Label>
+            </div>
+          )) || <p className="text-sm text-muted-foreground">Añada opciones de respuesta</p>}
+        </div>
+      )
+    case "select":
+       return <Input id={question.id} placeholder="Respuesta de lista desplegable" readOnly  className="bg-muted"/>
     default:
-      return <Input id={question.id} placeholder="Respuesta" readOnly />
+      return <Input id={question.id} placeholder="Respuesta" readOnly className="bg-muted"/>
   }
 }
 
@@ -89,16 +109,13 @@ function QuestionCard({ question }: { question: Question }) {
             <Label htmlFor={question.id}>{question.label}</Label>
             {renderQuestionInput(question)}
           </div>
-          <Button variant="ghost" size="icon">
-            <Trash2 className="h-4 w-4 text-muted-foreground" />
-          </Button>
         </div>
       </CardContent>
     </Card>
   )
 }
 
-function SortableQuestionCard({ question }: { question: Question }) {
+function SortableQuestionCard({ question, isSelected, onClick }: { question: Question, isSelected: boolean, onClick: () => void }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
     useSortable({ id: question.id })
 
@@ -110,8 +127,8 @@ function SortableQuestionCard({ question }: { question: Question }) {
   }
 
   return (
-    <div ref={setNodeRef} style={style} {...attributes}>
-      <Card className="bg-card shadow-soft">
+    <div ref={setNodeRef} style={style} {...attributes} onClick={onClick}>
+      <Card className={cn("bg-card shadow-soft", isSelected && "ring-2 ring-primary")}>
         <CardContent className="pt-6">
           <div className="flex items-start gap-4">
             <div
@@ -124,9 +141,6 @@ function SortableQuestionCard({ question }: { question: Question }) {
               <Label htmlFor={question.id}>{question.label}</Label>
               {renderQuestionInput(question)}
             </div>
-            <Button variant="ghost" size="icon">
-              <Trash2 className="h-4 w-4 text-muted-foreground" />
-            </Button>
           </div>
         </CardContent>
       </Card>
@@ -152,10 +166,10 @@ function DraggableFieldButton({ fieldType, children }: { fieldType: string, chil
   );
 }
 
-const EmptyFormCanvas = () => {
-  const { setNodeRef } = useDroppable({ id: 'form-canvas-droppable-empty' });
+const EmptyFormCanvas = ({ onDrop }: { onDrop: any }) => {
+  const { setNodeRef, isOver } = useDroppable({ id: 'form-canvas-droppable-empty' });
   return (
-      <div ref={setNodeRef} className="py-20 flex flex-col items-center justify-center text-center">
+      <div ref={setNodeRef} className={cn("py-20 flex flex-col items-center justify-center text-center rounded-lg border-2 border-dashed", isOver ? "border-primary bg-primary/10" : "border-border")}>
         <p className="text-muted-foreground">Formulario vacío.</p>
         <p className="text-sm text-muted-foreground">
           Arrastra un control de campo para empezar.
@@ -172,14 +186,97 @@ const typeLabels: Record<string, string> = {
   'select': "Lista Desplegable"
 };
 
+function QuestionPropertiesPanel({ 
+  question, 
+  onUpdateQuestion, 
+  onDeleteQuestion 
+}: { 
+  question: Question, 
+  onUpdateQuestion: (id: string, props: Partial<Question>) => void, 
+  onDeleteQuestion: (id: string) => void 
+}) {
+    const handleLabelChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+        onUpdateQuestion(question.id, { label: e.target.value });
+    };
+    
+    const handleOptionChange = (optionIndex: number, newText: string) => {
+        const newOptions = [...(question.options || [])];
+        newOptions[optionIndex] = newText;
+        onUpdateQuestion(question.id, { options: newOptions });
+    };
+
+    const addOption = () => {
+        const newOptions = [...(question.options || []), `Opción ${ (question.options?.length || 0) + 1 }`];
+        onUpdateQuestion(question.id, { options: newOptions });
+    };
+    
+    const removeOption = (optionIndex: number) => {
+        const newOptions = (question.options || []).filter((_, i) => i !== optionIndex)
+        onUpdateQuestion(question.id, { options: newOptions });
+    };
+
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle>Propiedades del Campo</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+                <div className="space-y-2">
+                    <Label htmlFor="question-label">Texto de la Pregunta</Label>
+                    <Textarea
+                        id="question-label"
+                        value={question.label}
+                        onChange={handleLabelChange}
+                        rows={3}
+                    />
+                </div>
+
+                {['multiple-choice', 'checkboxes', 'select'].includes(question.type) && (
+                    <div className="space-y-2">
+                        <Label>Opciones</Label>
+                        <div className="space-y-2 max-h-60 overflow-y-auto pr-2">
+                            {(question.options || []).map((option, index) => (
+                                <div key={index} className="flex items-center gap-2">
+                                    <Input 
+                                        value={option}
+                                        onChange={(e) => handleOptionChange(index, e.target.value)}
+                                    />
+                                    <Button variant="ghost" size="icon" className="shrink-0" onClick={() => removeOption(index)}>
+                                        <Trash2 className="h-4 w-4 text-muted-foreground" />
+                                    </Button>
+                                </div>
+                            ))}
+                        </div>
+                        <Button variant="outline" size="sm" onClick={addOption}>
+                            <PlusCircle className="mr-2 h-4 w-4" />
+                            Añadir opción
+                        </Button>
+                    </div>
+                )}
+                
+                <Separator />
+
+                <Button variant="outline" className="w-full" onClick={() => onDeleteQuestion(question.id)}>
+                    <Trash2 className="mr-2 h-4 w-4" />
+                    Eliminar Pregunta
+                </Button>
+            </CardContent>
+        </Card>
+    );
+}
+
 export default function FormEditorPage({ params }: { params: { id: string } }) {
   const isNewForm = params.id === "new"
   const form = isNewForm ? null : mockForms.find((f) => f.id === params.id)
-  const formName =
-    isNewForm ? "Nuevo Formulario" : form?.title ?? "Editar Formulario"
-
+  
+  const [formTitle, setFormTitle] = React.useState(isNewForm ? "Nuevo Formulario" : form?.title ?? "Editar Formulario");
   const [questions, setQuestions] = React.useState<Question[]>([])
   const [activeId, setActiveId] = React.useState<string | null>(null)
+  const [selectedQuestionId, setSelectedQuestionId] = React.useState<string | null>(null);
+
+  const selectedQuestion = React.useMemo(() => {
+    return questions.find(q => q.id === selectedQuestionId) || null;
+  }, [selectedQuestionId, questions]);
 
   React.useEffect(() => {
     setQuestions(isNewForm ? [] : mockFormDetails[params.id] ?? [])
@@ -191,6 +288,15 @@ export default function FormEditorPage({ params }: { params: { id: string } }) {
       coordinateGetter: sortableKeyboardCoordinates,
     })
   )
+
+  function handleUpdateQuestion(questionId: string, newProps: Partial<Question>) {
+    setQuestions(qs => qs.map(q => q.id === questionId ? { ...q, ...newProps } : q));
+  }
+
+  function handleDeleteQuestion(questionId: string) {
+      setQuestions(qs => qs.filter(q => q.id !== questionId));
+      setSelectedQuestionId(null);
+  }
 
   function handleDragStart(event: DragStartEvent) {
     setActiveId(event.active.id.toString());
@@ -213,12 +319,13 @@ export default function FormEditorPage({ params }: { params: { id: string } }) {
         const newQuestion: Question = {
             id: `q_${Date.now()}`,
             type: fieldType,
-            label: `Nueva pregunta: ${typeLabels[fieldType] || 'Campo'}`,
+            label: `${typeLabels[fieldType] || 'Campo'} sin título`,
             options: ['multiple-choice', 'checkboxes', 'select'].includes(fieldType) ? ['Opción 1'] : undefined,
         };
 
         if (overId === 'form-canvas-droppable-empty') {
             setQuestions([newQuestion]);
+            setSelectedQuestionId(newQuestion.id)
             return;
         }
         
@@ -234,9 +341,11 @@ export default function FormEditorPage({ params }: { params: { id: string } }) {
                 }
                 return newItems;
             });
+            setSelectedQuestionId(newQuestion.id)
             return;
         } else {
            setQuestions((currentQuestions) => [...currentQuestions, newQuestion]);
+           setSelectedQuestionId(newQuestion.id)
         }
     }
     
@@ -283,11 +392,15 @@ export default function FormEditorPage({ params }: { params: { id: string } }) {
             </BreadcrumbItem>
             <BreadcrumbSeparator />
             <BreadcrumbItem>
-              <BreadcrumbPage>{formName}</BreadcrumbPage>
+              <BreadcrumbPage>{formTitle}</BreadcrumbPage>
             </BreadcrumbItem>
           </BreadcrumbList>
         </Breadcrumb>
         <div className="flex items-center gap-4">
+          <Button variant="outline">
+            <Share2 className="mr-2 h-4 w-4" />
+            Compartir
+          </Button>
           <div className="flex items-center gap-2">
             <Label htmlFor="publish-switch">Publicar</Label>
             <Switch
@@ -295,10 +408,6 @@ export default function FormEditorPage({ params }: { params: { id: string } }) {
               defaultChecked={!isNewForm && form?.status === "published"}
             />
           </div>
-          <Button variant="outline">
-            <Share2 className="mr-2 h-4 w-4" />
-            Compartir
-          </Button>
         </div>
       </header>
       <DndContext
@@ -307,7 +416,7 @@ export default function FormEditorPage({ params }: { params: { id: string } }) {
         onDragStart={handleDragStart}
         onDragEnd={handleDragEnd}
       >
-        <div className="grid md:grid-cols-[280px_1fr] gap-8 flex-1">
+        <div className="grid md:grid-cols-[280px_1fr_320px] gap-8 flex-1">
           <div className="flex flex-col gap-6">
             <Card>
               <CardHeader>
@@ -338,14 +447,26 @@ export default function FormEditorPage({ params }: { params: { id: string } }) {
             </Card>
           </div>
 
-          <div className="bg-muted/50 p-6 rounded-lg border border-dashed">
+          <div 
+            className="bg-muted/30 p-6 rounded-lg border"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) {
+                setSelectedQuestionId(null)
+              }
+            }}
+          >
             <div className="max-w-3xl mx-auto space-y-6">
-              <h1 className="text-4xl font-bold">{formName}</h1>
-              <p className="text-muted-foreground">
-                {isNewForm
-                  ? "Comienza a construir tu formulario."
-                  : "Vista previa de tu formulario."}
-              </p>
+                <Input
+                  value={formTitle}
+                  onChange={(e) => setFormTitle(e.target.value)}
+                  placeholder="Título del Formulario"
+                  className="text-4xl font-bold tracking-tight bg-transparent border-0 rounded-none shadow-none p-0 h-auto focus-visible:ring-0 -mx-1 px-1"
+                />
+                <Textarea
+                  placeholder="Descripción del formulario (opcional)"
+                  className="bg-transparent border-0 rounded-none shadow-none p-0 h-auto focus-visible:ring-0 text-muted-foreground -mx-1 px-1"
+                  rows={1}
+                />
 
                 <SortableContext
                   items={questions.map((q) => q.id)}
@@ -354,19 +475,41 @@ export default function FormEditorPage({ params }: { params: { id: string } }) {
                   <div className="space-y-6">
                     {questions.length > 0 ? (
                       questions.map((q) => (
-                        <SortableQuestionCard key={q.id} question={q} />
+                        <SortableQuestionCard 
+                          key={q.id} 
+                          question={q} 
+                          isSelected={selectedQuestionId === q.id}
+                          onClick={() => setSelectedQuestionId(q.id)}
+                        />
                       ))
                     ) : (
-                      <EmptyFormCanvas />
+                      <EmptyFormCanvas onDrop={handleDragEnd} />
                     )}
                   </div>
                 </SortableContext>
-
-              <Button variant="outline" className="w-full">
-                <PlusCircle className="mr-2 h-4 w-4" />
-                Añadir Pregunta
-              </Button>
             </div>
+          </div>
+          
+          <div>
+            {selectedQuestion ? (
+                <QuestionPropertiesPanel
+                    key={selectedQuestion.id}
+                    question={selectedQuestion}
+                    onUpdateQuestion={handleUpdateQuestion}
+                    onDeleteQuestion={handleDeleteQuestion}
+                />
+            ) : (
+              <Card className="sticky top-24">
+                <CardHeader>
+                  <CardTitle>Propiedades</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="p-4 text-center text-muted-foreground border-2 border-dashed rounded-lg">
+                      <p>Selecciona un campo para ver sus propiedades.</p>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
           </div>
         </div>
         <DragOverlay>
@@ -376,3 +519,5 @@ export default function FormEditorPage({ params }: { params: { id: string } }) {
     </div>
   )
 }
+
+    
