@@ -701,7 +701,7 @@ export default function FormEditorPage() {
                   value={formDescription}
                   onChange={(e) => setFormDescription(e.target.value)}
                   placeholder="Descripción del formulario (opcional)"
-                  className="bg-transparent border-0 rounded-none shadow-none p-0 h-auto focus-visible:ring-0 text-muted-foreground -mx-1 px-1"
+                  className="bg-transparent border-0 rounded-none shadow-none p-0 h-auto focus-visible:ring-0 text-muted-foreground -mx-1 px-1 resize-none"
                   rows={1}
                 />
 
