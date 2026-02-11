@@ -3,6 +3,7 @@
 
 import * as React from "react"
 import Link from "next/link"
+import { useParams } from "next/navigation"
 import {
   DndContext,
   closestCenter,
@@ -349,7 +350,8 @@ const typeLabels: Record<string, string> = {
   'select': "Lista Desplegable"
 };
 
-export default function FormEditorPage({ params }: { params: { id: string } }) {
+export default function FormEditorPage() {
+  const params = useParams<{ id: string }>();
   const isNewForm = params.id === "new"
   const initialForm = isNewForm ? null : mockForms.find((f) => f.id === params.id)
   
@@ -374,7 +376,7 @@ export default function FormEditorPage({ params }: { params: { id: string } }) {
   }, [formTitle, formDescription, questions]);
 
   React.useEffect(() => {
-    const details = mockFormDetails[params.id]
+    const details = mockFormDetails[params.id as keyof typeof mockFormDetails]
     setQuestions(isNewForm ? [] : details ?? [])
     if (!isNewForm && details?.length > 0) {
       setSelectedQuestionId(details[0].id)

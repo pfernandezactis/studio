@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useParams } from "next/navigation";
 import { mockForms, mockFormDetails, type Question } from "@/lib/mock-data";
 import {
   Card,
@@ -76,12 +77,14 @@ function renderFormControl(question: Question) {
   }
 }
 
-export default function PublicFormPage({ params }: { params: { id: string } }) {
+export default function PublicFormPage() {
+  const params = useParams<{ id: string }>();
+
   // NOTE: In a real app, you'd fetch this data from a database.
   // The status is read from the mock data, so changes in the editor
   // won't be reflected here unless persisted.
   const form = mockForms.find((f) => f.id === params.id);
-  const questions = mockFormDetails[params.id];
+  const questions = mockFormDetails[params.id as keyof typeof mockFormDetails];
 
   if (!form || !questions || form.status === "draft") {
     return (
