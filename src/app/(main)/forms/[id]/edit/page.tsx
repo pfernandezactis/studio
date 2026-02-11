@@ -9,6 +9,8 @@ import {
   useSensor,
   useSensors,
   type DragEndEvent,
+  type DragStartEvent,
+  DragOverlay,
   useDraggable,
   useDroppable,
 } from "@dnd-kit/core"
@@ -73,6 +75,29 @@ function renderQuestionInput(question: Question) {
   }
 }
 
+function QuestionCard({ question }: { question: Question }) {
+  return (
+    <Card className="bg-card shadow-lg">
+      <CardContent className="pt-6">
+        <div className="flex items-start gap-4">
+          <div
+            className="mt-2 cursor-grabbing touch-none"
+          >
+            <GripVertical className="h-6 w-6 text-muted-foreground" />
+          </div>
+          <div className="flex-1 space-y-2">
+            <Label htmlFor={question.id}>{question.label}</Label>
+            {renderQuestionInput(question)}
+          </div>
+          <Button variant="ghost" size="icon">
+            <Trash2 className="h-4 w-4 text-muted-foreground" />
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
+  )
+}
+
 function SortableQuestionCard({ question }: { question: Question }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
     useSortable({ id: question.id })
@@ -81,7 +106,7 @@ function SortableQuestionCard({ question }: { question: Question }) {
     transform: CSS.Transform.toString(transform),
     transition,
     zIndex: isDragging ? 10 : "auto",
-    opacity: isDragging ? 0.8 : 1,
+    opacity: isDragging ? 0 : 1,
   }
 
   return (
@@ -139,6 +164,14 @@ const EmptyFormCanvas = () => {
   );
 }
 
+const typeLabels: Record<string, string> = {
+  'short-text': "Texto corto",
+  'long-text': "Texto largo",
+  'multiple-choice': "Opción Múltiple",
+  'checkboxes': "Casillas de Verificación",
+  'select': "Lista Desplegable"
+};
+
 export default function FormEditorPage({ params }: { params: { id: string } }) {
   const isNewForm = params.id === "new"
   const form = isNewForm ? null : mockForms.find((f) => f.id === params.id)
@@ -146,6 +179,7 @@ export default function FormEditorPage({ params }: { params: { id: string } }) {
     isNewForm ? "Nuevo Formulario" : form?.title ?? "Editar Formulario"
 
   const [questions, setQuestions] = React.useState<Question[]>([])
+  const [activeId, setActiveId] = React.useState<string | null>(null)
 
   React.useEffect(() => {
     setQuestions(isNewForm ? [] : mockFormDetails[params.id] ?? [])
@@ -158,7 +192,12 @@ export default function FormEditorPage({ params }: { params: { id: string } }) {
     })
   )
 
+  function handleDragStart(event: DragStartEvent) {
+    setActiveId(event.active.id.toString());
+  }
+
   function handleDragEnd(event: DragEndEvent) {
+    setActiveId(null);
     const { active, over } = event;
 
     if (!over) return;
@@ -170,14 +209,6 @@ export default function FormEditorPage({ params }: { params: { id: string } }) {
 
     if (isAddingNewField) {
         const fieldType = activeId.replace('field-control-', '') as Question['type'];
-        
-        const typeLabels: Record<string, string> = {
-          'short-text': "Texto corto",
-          'long-text': "Texto largo",
-          'multiple-choice': "Opción Múltiple",
-          'checkboxes': "Casillas de Verificación",
-          'select': "Lista Desplegable"
-        };
 
         const newQuestion: Question = {
             id: `q_${Date.now()}`,
@@ -220,6 +251,28 @@ export default function FormEditorPage({ params }: { params: { id: string } }) {
     }
   }
 
+  function renderOverlayContent() {
+    if (!activeId) return null;
+
+    const activeQuestion = questions.find((q) => q.id === activeId);
+    if (activeQuestion) {
+        return <QuestionCard question={activeQuestion} />;
+    }
+
+    const isFieldControl = activeId.startsWith('field-control-');
+    if (isFieldControl) {
+        const fieldType = activeId.replace('field-control-', '');
+        const label = typeLabels[fieldType as keyof typeof typeLabels];
+        return (
+            <Button variant="outline" className="justify-start bg-card shadow-lg">
+                {label}
+            </Button>
+        );
+    }
+
+    return null;
+  }
+
   return (
     <div className="flex flex-col h-full">
       <header className="flex items-center justify-between mb-6">
@@ -251,6 +304,7 @@ export default function FormEditorPage({ params }: { params: { id: string } }) {
       <DndContext
         sensors={sensors}
         collisionDetection={closestCenter}
+        onDragStart={handleDragStart}
         onDragEnd={handleDragEnd}
       >
         <div className="grid md:grid-cols-[280px_1fr] gap-8 flex-1">
@@ -315,6 +369,9 @@ export default function FormEditorPage({ params }: { params: { id: string } }) {
             </div>
           </div>
         </div>
+        <DragOverlay>
+          {renderOverlayContent()}
+        </DragOverlay>
       </DndContext>
     </div>
   )
