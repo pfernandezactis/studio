@@ -2,6 +2,7 @@ export type Form = {
   id: string;
   title: string;
   description?: string;
+  imageUrl?: string;
   createdAt: string;
   responseCount: number;
   status: "published" | "draft" | "paused";

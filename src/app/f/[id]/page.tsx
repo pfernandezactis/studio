@@ -274,14 +274,14 @@ export default function PublicFormPage() {
 
   return (
     <Card className="w-full max-w-2xl overflow-hidden">
-       {formHeaderImage && (
+       {(form.imageUrl || formHeaderImage) && (
         <div className="relative w-full aspect-[3/1] bg-muted">
             <Image 
-                src={formHeaderImage.imageUrl} 
+                src={form.imageUrl || formHeaderImage!.imageUrl} 
                 alt={form.title} 
                 fill 
                 className="object-cover"
-                data-ai-hint={formHeaderImage.imageHint}
+                data-ai-hint={formHeaderImage?.imageHint}
                 priority
             />
         </div>
@@ -311,4 +311,5 @@ export default function PublicFormPage() {
     </Card>
   );
 }
+
 

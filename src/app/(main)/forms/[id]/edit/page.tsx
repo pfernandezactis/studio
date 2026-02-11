@@ -27,6 +27,7 @@ import {
 } from "@dnd-kit/sortable"
 import { CSS } from "@dnd-kit/utilities"
 import { cn } from "@/lib/utils"
+import Image from "next/image"
 
 import {
   Breadcrumb,
@@ -40,9 +41,6 @@ import { Button } from "@/components/ui/button"
 import {
   Card,
   CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
 } from "@/components/ui/card"
 import {
   Dialog,
@@ -52,6 +50,11 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover"
 import {
   Accordion,
   AccordionContent,
@@ -82,9 +85,19 @@ import {
   Play,
   CloudUpload,
   Star,
+  ImageUp,
+  Type,
+  Pilcrow,
+  CircleDot,
+  ListChecks,
+  ChevronDownSquare,
+  Scaling
 } from "lucide-react"
 import { mockForms, mockFormDetails, type Question } from "@/lib/mock-data"
 import { Switch } from "@/components/ui/switch"
+import { useToast } from "@/hooks/use-toast"
+import { PlaceHolderImages } from "@/lib/placeholder-images"
+
 
 function renderQuestionInput(question: Question) {
   switch (question.type) {
@@ -391,7 +404,7 @@ const EmptyFormCanvas = ({ onDrop }: { onDrop: any }) => {
       <div ref={setNodeRef} className={cn("py-20 flex flex-col items-center justify-center text-center rounded-lg border-2 border-dashed", isOver ? "border-primary bg-primary/10" : "border-border")}>
         <p className="text-muted-foreground">Formulario vacío.</p>
         <p className="text-sm text-muted-foreground">
-          Arrastra un control de campo para empezar.
+          Arrastra un control de campo o añade una pregunta para empezar.
         </p>
       </div>
   );
@@ -407,11 +420,23 @@ const typeLabels: Record<string, string> = {
   'rating': 'Calificación'
 };
 
+const questionTypeControls: {type: Question['type'], label: string, icon: React.FC<any>}[] = [
+    { type: 'short-text', label: 'Texto corto', icon: Type },
+    { type: 'long-text', label: 'Texto largo', icon: Pilcrow },
+    { type: 'multiple-choice', label: 'Opción Múltiple', icon: CircleDot },
+    { type: 'checkboxes', label: 'Casillas', icon: ListChecks },
+    { type: 'select', label: 'Desplegable', icon: ChevronDownSquare },
+    { type: 'likert-scale', label: 'Escala Likert', icon: Scaling },
+    { type: 'rating', label: 'Calificación', icon: Star },
+]
+
 export default function FormEditorPage() {
   const params = useParams<{ id: string }>();
+  const { toast } = useToast();
   
   const [formTitle, setFormTitle] = React.useState("");
   const [formDescription, setFormDescription] = React.useState("");
+  const [formImageUrl, setFormImageUrl] = React.useState<string | undefined>();
   const [questions, setQuestions] = React.useState<Question[]>([]);
   const [activeId, setActiveId] = React.useState<string | null>(null);
   const [selectedQuestionId, setSelectedQuestionId] = React.useState<string | null>(null);
@@ -424,6 +449,8 @@ export default function FormEditorPage() {
   const formUrl = typeof window !== 'undefined' ? `${window.location.origin}/f/${params.id}` : '';
   const saveTimerRef = React.useRef<NodeJS.Timeout>();
 
+  const formHeaderImages = PlaceHolderImages.filter(p => p.id.startsWith('form-header-'));
+
 
   React.useEffect(() => {
     const savedDataString = localStorage.getItem(`form-data-${params.id}`);
@@ -433,11 +460,13 @@ export default function FormEditorPage() {
       setFormDescription(savedData.description);
       setQuestions(savedData.questions);
       setFormStatus(savedData.status);
+      setFormImageUrl(savedData.imageUrl);
     } else {
       const initialForm = mockForms.find((f) => f.id === params.id);
       if (initialForm) {
         setFormTitle(initialForm.title);
         setFormDescription(initialForm.description ?? "");
+        setFormImageUrl(initialForm.imageUrl)
         const details = mockFormDetails[params.id as keyof typeof mockFormDetails];
         setQuestions(details ?? []);
         setFormStatus(initialForm.status);
@@ -466,6 +495,7 @@ export default function FormEditorPage() {
       id: params.id,
       title: formTitle,
       description: formDescription,
+      imageUrl: formImageUrl,
       questions: questions,
       status: formStatus,
       createdAt: existingData?.createdAt || originalForm?.createdAt || new Date().toISOString(),
@@ -476,12 +506,12 @@ export default function FormEditorPage() {
     saveTimerRef.current = setTimeout(() => {
       setSaveStatus('saved');
     }, 1000);
-  }, [isLoaded, params.id, formTitle, formDescription, questions, formStatus]);
+  }, [isLoaded, params.id, formTitle, formDescription, formImageUrl, questions, formStatus]);
   
   React.useEffect(() => {
     // Auto-save on changes
     handleSave();
-  }, [formTitle, formDescription, questions, formStatus, handleSave]);
+  }, [formTitle, formDescription, formImageUrl, questions, formStatus, handleSave]);
   
   React.useEffect(() => {
     // Cleanup timer on unmount
@@ -495,11 +525,46 @@ export default function FormEditorPage() {
     })
   )
 
+  const handleChangeImage = () => {
+    const currentIndex = formHeaderImages.findIndex(img => img.imageUrl === formImageUrl);
+    const nextIndex = (currentIndex + 1) % formHeaderImages.length;
+    setFormImageUrl(formHeaderImages[nextIndex].imageUrl);
+  }
+
+  const handlePublish = () => {
+    if (!formTitle.trim()) {
+        toast({
+            variant: "destructive",
+            title: "Título requerido",
+            description: "Por favor, asigna un título a tu formulario antes de publicarlo.",
+        });
+        return;
+    }
+    setFormStatus('published');
+  };
+
   const handleCopyUrl = () => {
     navigator.clipboard.writeText(formUrl);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
+
+  function handleAddQuestion(type: Question['type']) {
+    const newQuestion: Question = {
+        id: `q_${Date.now()}`,
+        type: type,
+        label: `${typeLabels[type] || 'Campo'} sin título`,
+        options: ['multiple-choice', 'checkboxes', 'select'].includes(type) 
+                    ? ['Opción 1'] 
+                    : type === 'likert-scale' 
+                        ? ['Muy en desacuerdo', 'En desacuerdo', 'Neutral', 'De acuerdo', 'Muy de acuerdo']
+                        : undefined,
+        required: false,
+    };
+
+    setQuestions((currentQuestions) => [...currentQuestions, newQuestion]);
+    setSelectedQuestionId(newQuestion.id)
+  }
 
   function handleUpdateQuestion(questionId: string, newProps: Partial<Question>) {
     setQuestions(qs => qs.map(q => q.id === questionId ? { ...q, ...newProps } : q));
@@ -682,7 +747,7 @@ export default function FormEditorPage() {
           </TooltipProvider>
 
           {formStatus === 'draft' && (
-            <Button size="sm" onClick={() => setFormStatus('published')}>
+            <Button size="sm" onClick={handlePublish}>
               <Rocket className="mr-2 h-4 w-4" /> Publicar
             </Button>
           )}
@@ -705,45 +770,41 @@ export default function FormEditorPage() {
         onDragEnd={handleDragEnd}
       >
         <div className="grid md:grid-cols-[280px_1fr] gap-8 flex-1">
-          <div className="flex flex-col gap-6">
-            <Card>
-              <CardHeader>
-                <CardTitle>Controles de Campos</CardTitle>
-                <CardDescription>
+          <Card>
+            <CardContent className="pt-6">
+              <div className="text-sm font-semibold mb-4">Controles de Campos</div>
+              <p className="text-xs text-muted-foreground mb-4">
                   Arrastra y suelta campos en tu formulario.
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <Accordion type="single" collapsible defaultValue="item-1" className="w-full">
-                  <AccordionItem value="item-1">
-                    <AccordionTrigger>Campos de Texto</AccordionTrigger>
-                    <AccordionContent className="grid gap-2">
-                      <DraggableFieldButton fieldType="short-text">Texto corto</DraggableFieldButton>
-                      <DraggableFieldButton fieldType="long-text">Texto largo</DraggableFieldButton>
-                    </AccordionContent>
-                  </AccordionItem>
-                  <AccordionItem value="item-2">
-                    <AccordionTrigger>Opciones</AccordionTrigger>
-                    <AccordionContent className="grid gap-2">
-                      <DraggableFieldButton fieldType="multiple-choice">Opción Múltiple</DraggableFieldButton>
-                      <DraggableFieldButton fieldType="checkboxes">Casillas de Verificación</DraggableFieldButton>
-                      <DraggableFieldButton fieldType="select">Lista Desplegable</DraggableFieldButton>
-                    </AccordionContent>
-                  </AccordionItem>
-                   <AccordionItem value="item-3">
-                    <AccordionTrigger>Escalas</AccordionTrigger>
-                    <AccordionContent className="grid gap-2">
-                      <DraggableFieldButton fieldType="likert-scale">Escala de Likert</DraggableFieldButton>
-                      <DraggableFieldButton fieldType="rating">Calificación</DraggableFieldButton>
-                    </AccordionContent>
-                  </AccordionItem>
-                </Accordion>
-              </CardContent>
-            </Card>
-          </div>
+              </p>
+              <Accordion type="single" collapsible defaultValue="item-1" className="w-full">
+                <AccordionItem value="item-1">
+                  <AccordionTrigger>Campos de Texto</AccordionTrigger>
+                  <AccordionContent className="grid gap-2">
+                    <DraggableFieldButton fieldType="short-text">Texto corto</DraggableFieldButton>
+                    <DraggableFieldButton fieldType="long-text">Texto largo</DraggableFieldButton>
+                  </AccordionContent>
+                </AccordionItem>
+                <AccordionItem value="item-2">
+                  <AccordionTrigger>Opciones</AccordionTrigger>
+                  <AccordionContent className="grid gap-2">
+                    <DraggableFieldButton fieldType="multiple-choice">Opción Múltiple</DraggableFieldButton>
+                    <DraggableFieldButton fieldType="checkboxes">Casillas de Verificación</DraggableFieldButton>
+                    <DraggableFieldButton fieldType="select">Lista Desplegable</DraggableFieldButton>
+                  </AccordionContent>
+                </AccordionItem>
+                  <AccordionItem value="item-3">
+                  <AccordionTrigger>Escalas</AccordionTrigger>
+                  <AccordionContent className="grid gap-2">
+                    <DraggableFieldButton fieldType="likert-scale">Escala de Likert</DraggableFieldButton>
+                    <DraggableFieldButton fieldType="rating">Calificación</DraggableFieldButton>
+                  </AccordionContent>
+                </AccordionItem>
+              </Accordion>
+            </CardContent>
+          </Card>
 
           <div 
-            className="bg-muted/30 p-6 rounded-lg border -m-6 -mt-2"
+            className="bg-muted/30 p-4 rounded-lg border -m-4 -mt-2"
             onClick={(e) => {
               if (e.target === e.currentTarget) {
                 setSelectedQuestionId(null)
@@ -751,41 +812,91 @@ export default function FormEditorPage() {
             }}
           >
             <div className="max-w-3xl mx-auto space-y-6">
-                <Input
-                  value={formTitle}
-                  onChange={(e) => setFormTitle(e.target.value)}
-                  placeholder="Título del Formulario"
-                  className="text-4xl font-bold tracking-tight bg-transparent border-0 rounded-none shadow-none p-0 h-auto focus-visible:ring-0 -mx-1 px-1"
-                />
-                <Textarea
-                  value={formDescription}
-                  onChange={(e) => setFormDescription(e.target.value)}
-                  placeholder="Descripción del formulario (opcional)"
-                  className="bg-transparent border-0 rounded-none shadow-none p-0 h-auto focus-visible:ring-0 text-muted-foreground -mx-1 px-1 resize-none"
-                  rows={1}
-                />
-
-                <SortableContext
-                  items={questions.map((q) => q.id)}
-                  strategy={verticalListSortingStrategy}
-                >
-                  <div className="space-y-6">
-                    {questions.length > 0 ? (
-                      questions.map((q) => (
-                        <SortableQuestionCard 
-                          key={q.id} 
-                          question={q} 
-                          isSelected={selectedQuestionId === q.id}
-                          onClick={() => setSelectedQuestionId(q.id)}
-                          onUpdateQuestion={handleUpdateQuestion}
-                          onDeleteQuestion={handleDeleteQuestion}
+                <div className="bg-card rounded-lg shadow-sm overflow-hidden">
+                    <div className="relative w-full aspect-[3/1] bg-muted group">
+                        <Image
+                            key={formImageUrl} 
+                            src={formImageUrl || formHeaderImages[0].imageUrl} 
+                            alt={formTitle} 
+                            fill 
+                            className="object-cover"
                         />
-                      ))
-                    ) : (
-                      <EmptyFormCanvas onDrop={handleDragEnd} />
-                    )}
-                  </div>
-                </SortableContext>
+                        <div className="absolute inset-0 bg-black/30 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                            <Button variant="secondary" onClick={handleChangeImage}>
+                                <ImageUp className="mr-2 h-4 w-4" />
+                                Cambiar Imagen
+                            </Button>
+                        </div>
+                    </div>
+                    <div className="p-6 space-y-4">
+                        <Input
+                          value={formTitle}
+                          onChange={(e) => setFormTitle(e.target.value)}
+                          placeholder="Título del Formulario"
+                          className="text-4xl font-bold tracking-tight bg-transparent border-0 rounded-none shadow-none p-0 h-auto focus-visible:ring-0 -mx-1 px-1"
+                        />
+                        <Textarea
+                          value={formDescription}
+                          onChange={(e) => setFormDescription(e.target.value)}
+                          placeholder="Descripción del formulario (opcional)"
+                          className="bg-transparent border-0 rounded-none shadow-none p-0 h-auto focus-visible:ring-0 text-muted-foreground -mx-1 px-1 resize-none"
+                          rows={1}
+                        />
+                    </div>
+                    <Separator/>
+                    <div className="p-6 space-y-6">
+                        <SortableContext
+                          items={questions.map((q) => q.id)}
+                          strategy={verticalListSortingStrategy}
+                        >
+                          <div className="space-y-6">
+                            {questions.length > 0 ? (
+                              questions.map((q) => (
+                                <SortableQuestionCard 
+                                  key={q.id} 
+                                  question={q} 
+                                  isSelected={selectedQuestionId === q.id}
+                                  onClick={() => setSelectedQuestionId(q.id)}
+                                  onUpdateQuestion={handleUpdateQuestion}
+                                  onDeleteQuestion={handleDeleteQuestion}
+                                />
+                              ))
+                            ) : (
+                              <EmptyFormCanvas onDrop={handleDragEnd} />
+                            )}
+                          </div>
+                        </SortableContext>
+
+                        <div className="mt-6 flex justify-center">
+                            <Popover>
+                                <PopoverTrigger asChild>
+                                    <Button variant="outline" size="sm">
+                                        <PlusCircle className="mr-2 h-4 w-4" />
+                                        Añadir Pregunta
+                                    </Button>
+                                </PopoverTrigger>
+                                <PopoverContent className="w-60">
+                                    <div className="grid gap-4">
+                                        <p className="text-sm font-medium">Tipos de Campo</p>
+                                        <div className="grid gap-2">
+                                        {questionTypeControls.map(control => (
+                                            <Button 
+                                                key={control.type} 
+                                                variant="ghost" 
+                                                className="justify-start"
+                                                onClick={() => handleAddQuestion(control.type)}
+                                            >
+                                                <control.icon className="mr-2 h-4 w-4" />
+                                                {control.label}
+                                            </Button>
+                                        ))}
+                                        </div>
+                                    </div>
+                                </PopoverContent>
+                            </Popover>
+                        </div>
+                    </div>
+                </div>
             </div>
           </div>
         </div>
