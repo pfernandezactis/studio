@@ -352,7 +352,6 @@ const typeLabels: Record<string, string> = {
 
 export default function FormEditorPage() {
   const params = useParams<{ id: string }>();
-  const isNewForm = params.id === "new"
   
   const [formTitle, setFormTitle] = React.useState("");
   const [formDescription, setFormDescription] = React.useState("");
@@ -377,28 +376,40 @@ export default function FormEditorPage() {
       setFormStatus(savedData.status);
     } else {
       const initialForm = mockForms.find((f) => f.id === params.id);
-      setFormTitle(isNewForm ? "Nuevo Formulario" : initialForm?.title ?? "Editar Formulario");
-      setFormDescription(isNewForm ? "Descripción del formulario (opcional)" : (initialForm?.description ?? ""));
-      const details = mockFormDetails[params.id as keyof typeof mockFormDetails];
-      setQuestions(isNewForm ? [] : (details ?? []));
-      setFormStatus(isNewForm ? 'draft' : (initialForm?.status ?? 'draft'));
+      if (initialForm) {
+        setFormTitle(initialForm.title);
+        setFormDescription(initialForm.description ?? "");
+        const details = mockFormDetails[params.id as keyof typeof mockFormDetails];
+        setQuestions(details ?? []);
+        setFormStatus(initialForm.status);
+      } else {
+        // This is a new form
+        setFormTitle("Nuevo Formulario");
+        setFormDescription("Descripción del formulario (opcional)");
+        setQuestions([]);
+        setFormStatus('draft');
+      }
     }
     setIsLoaded(true);
-  }, [params.id, isNewForm]);
+  }, [params.id]);
 
   React.useEffect(() => {
     if (!isLoaded) return;
 
     setSaveStatus('saving');
+    
+    const existingDataString = localStorage.getItem(`form-data-${params.id}`);
+    const existingData = existingDataString ? JSON.parse(existingDataString) : null;
     const originalForm = mockForms.find(f => f.id === params.id);
+
     const formData = {
         id: params.id,
         title: formTitle,
         description: formDescription,
         questions: questions,
         status: formStatus,
-        createdAt: originalForm?.createdAt || new Date().toISOString(),
-        responseCount: originalForm?.responseCount || 0,
+        createdAt: existingData?.createdAt || originalForm?.createdAt || new Date().toISOString(),
+        responseCount: existingData?.responseCount || originalForm?.responseCount || 0,
     };
     localStorage.setItem(`form-data-${params.id}`, JSON.stringify(formData));
 
