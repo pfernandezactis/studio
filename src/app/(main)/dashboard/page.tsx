@@ -4,7 +4,7 @@ import * as React from "react"
 import { Button } from "@/components/ui/button"
 import { PlusCircle } from "lucide-react"
 import PageHeader from "@/components/page-header"
-import { mockForms, type Form } from "@/lib/mock-data"
+import { type Form } from "@/lib/mock-data"
 import FormCard from "@/components/form-card"
 import { useRouter } from "next/navigation"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -19,6 +19,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
+import { initializeFormData, loadFormsFromStorage } from "@/lib/data-manager"
 
 function FormCardSkeleton() {
   return (
@@ -44,51 +45,30 @@ export default function DashboardPage() {
   const [isLoading, setIsLoading] = React.useState(true)
   const [formToDelete, setFormToDelete] = React.useState<Form | null>(null)
 
-  const loadForms = React.useCallback(() => {
-    const allForms = new Map<string, Form>()
-    mockForms.forEach((form) => allForms.set(form.id, form))
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i)
-      if (key?.startsWith("form-data-")) {
-        try {
-          const savedData = JSON.parse(localStorage.getItem(key)!)
-          if (
-            savedData.id &&
-            savedData.title &&
-            savedData.createdAt &&
-            savedData.status
-          ) {
-            allForms.set(savedData.id, savedData)
-          }
-        } catch (e) {
-          console.error("Failed to parse form data from localStorage", e)
-        }
-      }
-    }
-    const sortedForms = Array.from(allForms.values()).sort(
-      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-    )
-    setForms(sortedForms)
-    setIsLoading(false)
-  }, [])
-
   React.useEffect(() => {
-    loadForms()
-  }, [loadForms])
+    // On initial load, ensure localStorage is seeded with mock data if it's the first time.
+    initializeFormData()
+
+    // Then, load all forms directly from localStorage. This is the single source of truth.
+    const allForms = loadFormsFromStorage()
+    setForms(allForms)
+    setIsLoading(false)
+  }, []) // Empty dependency array ensures this runs only once on mount.
 
   const handleDeleteForm = () => {
     if (!formToDelete) return
 
-    // Remove from localStorage
+    // 1. Remove from localStorage
     localStorage.removeItem(`form-data-${formToDelete.id}`)
 
-    // Update state to remove the card from the UI
+    // 2. Update UI state to remove the card visually
     setForms((prevForms) =>
       prevForms.filter((form) => form.id !== formToDelete.id)
     )
 
-    // The dialog's onOpenChange will handle setting formToDelete to null
-    // when the action button is clicked, which closes the dialog cleanly.
+    // 3. Explicitly close the dialog by resetting the state that controls it.
+    // This provides a clear, sequential flow: delete data -> update UI -> close dialog.
+    setFormToDelete(null)
   }
 
   const handleInitiateDelete = (form: Form) => {
@@ -127,7 +107,10 @@ export default function DashboardPage() {
       <AlertDialog
         open={!!formToDelete}
         onOpenChange={(open) => {
-          if (!open) setFormToDelete(null)
+          if (!open) {
+            // This handles closing the dialog via Cancel, Escape, or clicking outside.
+            setFormToDelete(null)
+          }
         }}
       >
         <AlertDialogContent>
