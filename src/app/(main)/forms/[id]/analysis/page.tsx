@@ -23,7 +23,13 @@ import {
 } from "@/components/ui/table"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { mockFormDetails, mockResponses } from "@/lib/mock-data"
-import ResponseChart from "@/components/response-chart"
+import dynamic from "next/dynamic"
+import { Skeleton } from "@/components/ui/skeleton"
+
+const ResponseChart = dynamic(() => import("@/components/response-chart"), {
+  ssr: false,
+  loading: () => <Skeleton className="h-[250px] w-full" />,
+})
 
 export default function AnalysisPage({ params }: { params: { id: string } }) {
   const formName = "Encuesta de Satisfacción Ciudadana"
