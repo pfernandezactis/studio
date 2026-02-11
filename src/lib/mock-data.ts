@@ -53,7 +53,7 @@ export const mockForms: Form[] = [
 
 export type Question = {
   id: string;
-  type: "short-text" | "long-text" | "multiple-choice" | "checkboxes";
+  type: "short-text" | "long-text" | "multiple-choice" | "checkboxes" | "select";
   label: string;
   options?: string[];
 };

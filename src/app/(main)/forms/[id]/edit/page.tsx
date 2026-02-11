@@ -9,6 +9,8 @@ import {
   useSensor,
   useSensors,
   type DragEndEvent,
+  useDraggable,
+  useDroppable,
 } from "@dnd-kit/core"
 import {
   arrayMove,
@@ -107,6 +109,36 @@ function SortableQuestionCard({ question }: { question: Question }) {
   )
 }
 
+function DraggableFieldButton({ fieldType, children }: { fieldType: string, children: React.ReactNode }) {
+  const { attributes, listeners, setNodeRef } = useDraggable({
+      id: `field-control-${fieldType}`,
+  });
+
+  return (
+      <Button
+          ref={setNodeRef}
+          variant="outline"
+          className="justify-start"
+          {...listeners}
+          {...attributes}
+      >
+          {children}
+      </Button>
+  );
+}
+
+const EmptyFormCanvas = () => {
+  const { setNodeRef } = useDroppable({ id: 'form-canvas-droppable-empty' });
+  return (
+      <div ref={setNodeRef} className="py-20 flex flex-col items-center justify-center text-center">
+        <p className="text-muted-foreground">Formulario vacío.</p>
+        <p className="text-sm text-muted-foreground">
+          Arrastra un control de campo para empezar.
+        </p>
+      </div>
+  );
+}
+
 export default function FormEditorPage({ params }: { params: { id: string } }) {
   const isNewForm = params.id === "new"
   const form = isNewForm ? null : mockForms.find((f) => f.id === params.id)
@@ -127,14 +159,64 @@ export default function FormEditorPage({ params }: { params: { id: string } }) {
   )
 
   function handleDragEnd(event: DragEndEvent) {
-    const { active, over } = event
+    const { active, over } = event;
 
-    if (over && active.id !== over.id) {
-      setQuestions((items) => {
-        const oldIndex = items.findIndex((item) => item.id === active.id)
-        const newIndex = items.findIndex((item) => item.id === over.id)
-        return arrayMove(items, oldIndex, newIndex)
-      })
+    if (!over) return;
+    
+    const activeId = active.id.toString();
+    const overId = over.id.toString();
+
+    const isAddingNewField = activeId.startsWith('field-control-');
+
+    if (isAddingNewField) {
+        const fieldType = activeId.replace('field-control-', '') as Question['type'];
+        
+        const typeLabels: Record<string, string> = {
+          'short-text': "Texto corto",
+          'long-text': "Texto largo",
+          'multiple-choice': "Opción Múltiple",
+          'checkboxes': "Casillas de Verificación",
+          'select': "Lista Desplegable"
+        };
+
+        const newQuestion: Question = {
+            id: `q_${Date.now()}`,
+            type: fieldType,
+            label: `Nueva pregunta: ${typeLabels[fieldType] || 'Campo'}`,
+            options: ['multiple-choice', 'checkboxes', 'select'].includes(fieldType) ? ['Opción 1'] : undefined,
+        };
+
+        if (overId === 'form-canvas-droppable-empty') {
+            setQuestions([newQuestion]);
+            return;
+        }
+        
+        const overIsQuestion = questions.some(q => q.id === overId);
+        if (overIsQuestion) {
+             setQuestions((currentQuestions) => {
+                const overIndex = currentQuestions.findIndex((q) => q.id === overId);
+                const newItems = [...currentQuestions];
+                if (overIndex !== -1) {
+                  newItems.splice(overIndex + 1, 0, newQuestion);
+                } else {
+                  newItems.push(newQuestion)
+                }
+                return newItems;
+            });
+            return;
+        } else {
+           setQuestions((currentQuestions) => [...currentQuestions, newQuestion]);
+        }
+    }
+    
+    const isSorting = questions.some(q => q.id === activeId);
+    if (isSorting && active.id !== over.id) {
+         const oldIndex = questions.findIndex((item) => item.id === active.id);
+         const newIndex = questions.findIndex((item) => item.id === over.id);
+
+         if (oldIndex > -1 && newIndex > -1) {
+             setQuestions((items) => arrayMove(items, oldIndex, newIndex));
+         }
     }
   }
 
@@ -166,90 +248,74 @@ export default function FormEditorPage({ params }: { params: { id: string } }) {
           </Button>
         </div>
       </header>
+      <DndContext
+        sensors={sensors}
+        collisionDetection={closestCenter}
+        onDragEnd={handleDragEnd}
+      >
+        <div className="grid md:grid-cols-[280px_1fr] gap-8 flex-1">
+          <div className="flex flex-col gap-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>Controles de Campos</CardTitle>
+                <CardDescription>
+                  Arrastra y suelta campos en tu formulario.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Accordion type="single" collapsible defaultValue="item-1">
+                  <AccordionItem value="item-1">
+                    <AccordionTrigger>Campos de Texto</AccordionTrigger>
+                    <AccordionContent className="grid gap-2">
+                      <DraggableFieldButton fieldType="short-text">Texto corto</DraggableFieldButton>
+                      <DraggableFieldButton fieldType="long-text">Texto largo</DraggableFieldButton>
+                    </AccordionContent>
+                  </AccordionItem>
+                  <AccordionItem value="item-2">
+                    <AccordionTrigger>Opciones</AccordionTrigger>
+                    <AccordionContent className="grid gap-2">
+                      <DraggableFieldButton fieldType="multiple-choice">Opción Múltiple</DraggableFieldButton>
+                      <DraggableFieldButton fieldType="checkboxes">Casillas de Verificación</DraggableFieldButton>
+                      <DraggableFieldButton fieldType="select">Lista Desplegable</DraggableFieldButton>
+                    </AccordionContent>
+                  </AccordionItem>
+                </Accordion>
+              </CardContent>
+            </Card>
+          </div>
 
-      <div className="grid md:grid-cols-[280px_1fr] gap-8 flex-1">
-        <div className="flex flex-col gap-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>Controles de Campos</CardTitle>
-              <CardDescription>
-                Arrastra y suelta campos en tu formulario.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Accordion type="single" collapsible defaultValue="item-1">
-                <AccordionItem value="item-1">
-                  <AccordionTrigger>Campos de Texto</AccordionTrigger>
-                  <AccordionContent className="grid gap-2">
-                    <Button variant="outline" className="justify-start">
-                      Texto corto
-                    </Button>
-                    <Button variant="outline" className="justify-start">
-                      Texto largo
-                    </Button>
-                  </AccordionContent>
-                </AccordionItem>
-                <AccordionItem value="item-2">
-                  <AccordionTrigger>Opciones</AccordionTrigger>
-                  <AccordionContent className="grid gap-2">
-                    <Button variant="outline" className="justify-start">
-                      Opción Múltiple
-                    </Button>
-                    <Button variant="outline" className="justify-start">
-                      Casillas de Verificación
-                    </Button>
-                    <Button variant="outline" className="justify-start">
-                      Lista Desplegable
-                    </Button>
-                  </AccordionContent>
-                </AccordionItem>
-              </Accordion>
-            </CardContent>
-          </Card>
-        </div>
+          <div className="bg-muted/50 p-6 rounded-lg border border-dashed">
+            <div className="max-w-3xl mx-auto space-y-6">
+              <h1 className="text-4xl font-bold">{formName}</h1>
+              <p className="text-muted-foreground">
+                {isNewForm
+                  ? "Comienza a construir tu formulario."
+                  : "Vista previa de tu formulario."}
+              </p>
 
-        <div className="bg-muted/50 p-6 rounded-lg border border-dashed">
-          <div className="max-w-3xl mx-auto space-y-6">
-            <h1 className="text-4xl font-bold">{formName}</h1>
-            <p className="text-muted-foreground">
-              {isNewForm
-                ? "Comienza a construir tu formulario."
-                : "Vista previa de tu formulario."}
-            </p>
+                <SortableContext
+                  items={questions.map((q) => q.id)}
+                  strategy={verticalListSortingStrategy}
+                >
+                  <div className="space-y-6">
+                    {questions.length > 0 ? (
+                      questions.map((q) => (
+                        <SortableQuestionCard key={q.id} question={q} />
+                      ))
+                    ) : (
+                      <EmptyFormCanvas />
+                    )}
+                  </div>
+                </SortableContext>
 
-            <DndContext
-              sensors={sensors}
-              collisionDetection={closestCenter}
-              onDragEnd={handleDragEnd}
-            >
-              <SortableContext
-                items={questions.map((q) => q.id)}
-                strategy={verticalListSortingStrategy}
-              >
-                <div className="space-y-6">
-                  {questions.length > 0 ? (
-                    questions.map((q) => (
-                      <SortableQuestionCard key={q.id} question={q} />
-                    ))
-                  ) : (
-                    <div className="py-20 flex flex-col items-center justify-center text-center">
-                      <p className="text-muted-foreground">Formulario vacío.</p>
-                      <p className="text-sm text-muted-foreground">
-                        Arrastra un control de campo para empezar.
-                      </p>
-                    </div>
-                  )}
-                </div>
-              </SortableContext>
-            </DndContext>
-
-            <Button variant="outline" className="w-full">
-              <PlusCircle className="mr-2 h-4 w-4" />
-              Añadir Pregunta
-            </Button>
+              <Button variant="outline" className="w-full">
+                <PlusCircle className="mr-2 h-4 w-4" />
+                Añadir Pregunta
+              </Button>
+            </div>
           </div>
         </div>
-      </div>
+      </DndContext>
     </div>
   )
 }
