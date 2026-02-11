@@ -3,9 +3,11 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useParams } from "next/navigation";
 import * as React from "react";
 import { mockForms, mockFormDetails, type Form, type Question } from "@/lib/mock-data";
+import { PlaceHolderImages } from "@/lib/placeholder-images";
 import {
   Card,
   CardContent,
@@ -13,6 +15,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import Logo from "@/components/logo";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -26,10 +29,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { AlertCircle, Star } from "lucide-react";
+import { AlertCircle, Star, CheckCircle } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
+
+const formHeaderImage = PlaceHolderImages.find(p => p.id === 'form-header-image');
 
 function renderFormControl(
     question: Question, 
@@ -128,6 +133,29 @@ function renderFormControl(
   }
 }
 
+function SuccessScreen({ formTitle }: { formTitle: string }) {
+  return (
+    <Card className="w-full max-w-2xl text-center overflow-hidden">
+      <CardContent className="p-8 sm:p-12">
+        <div className="mx-auto w-fit">
+          <Logo />
+        </div>
+        <CheckCircle className="mx-auto mt-8 h-16 w-16 text-green-500" />
+        <h1 className="mt-6 text-2xl font-bold">¡Gracias por participar!</h1>
+        <p className="mt-2 text-muted-foreground">
+          Tus respuestas para la encuesta <br />
+          <span className="font-semibold text-foreground">{formTitle}</span>
+          <br />
+          han sido enviadas correctamente.
+        </p>
+        <Button asChild className="mt-8">
+            <Link href="/">Volver al inicio</Link>
+        </Button>
+      </CardContent>
+    </Card>
+  )
+}
+
 export default function PublicFormPage() {
   const params = useParams<{ id: string }>();
 
@@ -135,6 +163,7 @@ export default function PublicFormPage() {
   const { toast } = useToast();
   const [answers, setAnswers] = React.useState<Record<string, any>>({});
   const [isSubmitting, setIsSubmitting] = React.useState(false);
+  const [isSubmitted, setIsSubmitted] = React.useState(false);
 
   React.useEffect(() => {
     if (params.id) {
@@ -175,19 +204,16 @@ export default function PublicFormPage() {
       setIsSubmitting(true);
       console.log("Form submitted:", answers);
 
+      // Simulate API call
       setTimeout(() => {
           setIsSubmitting(false);
-          toast({
-              title: "¡Gracias!",
-              description: "Tus respuestas han sido enviadas.",
-          });
-          // Here you might want to redirect or show a thank you message in place of the form
+          setIsSubmitted(true);
       }, 1000);
   };
 
   if (form === undefined) {
     return (
-        <Card className="w-full max-w-2xl bg-card/80 backdrop-blur-sm border-white/20 shadow-soft">
+        <Card className="w-full max-w-2xl">
             <CardHeader>
                 <Skeleton className="h-8 w-3/4" />
                 <Skeleton className="h-4 w-full mt-2" />
@@ -209,7 +235,7 @@ export default function PublicFormPage() {
 
   if (!form || form.status === "draft") {
     return (
-      <Card className="w-full max-w-2xl bg-card/80 backdrop-blur-sm border-white/20 shadow-soft p-8 text-center">
+      <Card className="w-full max-w-2xl p-8 text-center">
         <CardHeader>
           <CardTitle className="text-2xl">Formulario no encontrado</CardTitle>
           <CardDescription>
@@ -225,9 +251,13 @@ export default function PublicFormPage() {
     );
   }
 
+  if (isSubmitted) {
+      return <SuccessScreen formTitle={form.title} />;
+  }
+
   if (form.status === "paused") {
     return (
-      <Card className="w-full max-w-2xl bg-card/80 backdrop-blur-sm border-white/20 shadow-soft p-8 text-center">
+      <Card className="w-full max-w-2xl p-8 text-center">
         <CardHeader>
           <div className="w-fit mx-auto bg-amber-100 p-3 rounded-full">
             <AlertCircle className="h-8 w-8 text-amber-500" />
@@ -243,11 +273,23 @@ export default function PublicFormPage() {
   }
 
   return (
-    <Card className="w-full max-w-2xl bg-card/80 backdrop-blur-sm border-white/20 shadow-soft">
+    <Card className="w-full max-w-2xl overflow-hidden">
+       {formHeaderImage && (
+        <div className="relative w-full aspect-[3/1] bg-muted">
+            <Image 
+                src={formHeaderImage.imageUrl} 
+                alt={form.title} 
+                fill 
+                className="object-cover"
+                data-ai-hint={formHeaderImage.imageHint}
+                priority
+            />
+        </div>
+      )}
       <CardHeader>
         <CardTitle className="text-3xl">{form.title}</CardTitle>
         {form.description && (
-          <CardDescription>{form.description}</CardDescription>
+          <CardDescription className="pt-2">{form.description}</CardDescription>
         )}
       </CardHeader>
       <CardContent>
@@ -269,3 +311,4 @@ export default function PublicFormPage() {
     </Card>
   );
 }
+
