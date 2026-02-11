@@ -47,8 +47,8 @@ export default function FormCard({ form, onDelete }: FormCardProps) {
   }
 
   const handleCardClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    // Do not navigate if clicking on the dropdown menu trigger button or its children
-    if ((e.target as HTMLElement).closest('button[data-radix-dropdown-menu-trigger]')) {
+    // Do not navigate if clicking on any interactive element inside the card
+    if ((e.target as HTMLElement).closest('a, button, [role="menuitem"]')) {
         return;
     }
     router.push(`/forms/${form.id}/edit`);
@@ -70,17 +70,16 @@ export default function FormCard({ form, onDelete }: FormCardProps) {
             <DropdownMenuContent 
               align="end"
             >
-              <DropdownMenuItem asChild onPointerDown={(e) => e.stopPropagation()}>
+              <DropdownMenuItem asChild>
                   <Link href={`/forms/${form.id}/analysis`}><BarChart3 className="mr-2 h-4 w-4" /> Analizar</Link>
               </DropdownMenuItem>
-              <DropdownMenuItem onPointerDown={(e) => e.stopPropagation()}><Share2 className="mr-2 h-4 w-4" /> Compartir</DropdownMenuItem>
+              <DropdownMenuItem><Share2 className="mr-2 h-4 w-4" /> Compartir</DropdownMenuItem>
               <DropdownMenuItem 
                 className="text-destructive focus:text-destructive-foreground focus:bg-destructive"
                 onSelect={(e) => { 
                   e.preventDefault();
                   setIsDeleteDialogOpen(true);
                 }}
-                onPointerDown={(e) => e.stopPropagation()}
               >
                 <Trash2 className="mr-2 h-4 w-4" /> Eliminar
               </DropdownMenuItem>
