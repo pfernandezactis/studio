@@ -1,5 +1,4 @@
 
-
 "use client"
 
 import * as React from "react"
@@ -450,6 +449,7 @@ export default function FormEditorPage() {
   const saveTimerRef = React.useRef<NodeJS.Timeout>();
 
   const formHeaderImages = PlaceHolderImages.filter(p => p.id.startsWith('form-header-'));
+  const fileInputRef = React.useRef<HTMLInputElement>(null);
 
 
   React.useEffect(() => {
@@ -525,11 +525,24 @@ export default function FormEditorPage() {
     })
   )
 
-  const handleChangeImage = () => {
-    const currentIndex = formHeaderImages.findIndex(img => img.imageUrl === formImageUrl);
-    const nextIndex = (currentIndex + 1) % formHeaderImages.length;
-    setFormImageUrl(formHeaderImages[nextIndex].imageUrl);
-  }
+  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      if (file.size > 2 * 1024 * 1024) { // 2MB limit
+        toast({
+          variant: "destructive",
+          title: "Imagen demasiado grande",
+          description: "Por favor, selecciona una imagen de menos de 2MB.",
+        });
+        return;
+      }
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setFormImageUrl(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
 
   const handlePublish = () => {
     if (!formTitle.trim()) {
@@ -822,9 +835,16 @@ export default function FormEditorPage() {
                             className="object-cover"
                         />
                         <div className="absolute inset-0 bg-black/30 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                            <Button variant="secondary" onClick={handleChangeImage}>
-                                <ImageUp className="mr-2 h-4 w-4" />
-                                Cambiar Imagen
+                            <input
+                                type="file"
+                                ref={fileInputRef}
+                                onChange={handleImageUpload}
+                                accept="image/png, image/jpeg, image/gif"
+                                className="hidden"
+                            />
+                            <Button variant="secondary" onClick={() => fileInputRef.current?.click()}>
+                                <CloudUpload className="mr-2 h-4 w-4" />
+                                Subir Imagen
                             </Button>
                         </div>
                     </div>
@@ -907,3 +927,5 @@ export default function FormEditorPage() {
     </div>
   )
 }
+
+    
