@@ -41,10 +41,12 @@ export default function AppSidebar() {
 
   return (
     <>
-      <SidebarHeader className="items-center">
-        <Logo />
+      <SidebarHeader className="p-4 items-center">
+        <Link href="/dashboard">
+          <Logo />
+        </Link>
       </SidebarHeader>
-      <SidebarContent>
+      <SidebarContent className="p-2">
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton
