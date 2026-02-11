@@ -57,18 +57,20 @@ export default function DashboardPage() {
 
   const handleDeleteForm = () => {
     if (!formToDelete) return
+    const idToDelete = formToDelete.id
 
-    // 1. Remove from localStorage
-    localStorage.removeItem(`form-data-${formToDelete.id}`)
-
-    // 2. Update UI state to remove the card visually
-    setForms((prevForms) =>
-      prevForms.filter((form) => form.id !== formToDelete.id)
-    )
-
-    // 3. Explicitly close the dialog by resetting the state that controls it.
-    // This provides a clear, sequential flow: delete data -> update UI -> close dialog.
+    // Close the dialog immediately. This will start the closing animation.
     setFormToDelete(null)
+
+    // Defer the data removal and state update until the next browser paint.
+    // This gives the dialog time to unmount gracefully before the background content changes,
+    // preventing the UI from freezing.
+    requestAnimationFrame(() => {
+      localStorage.removeItem(`form-data-${idToDelete}`)
+      setForms((prevForms) =>
+        prevForms.filter((form) => form.id !== idToDelete)
+      )
+    })
   }
 
   const handleInitiateDelete = (form: Form) => {
