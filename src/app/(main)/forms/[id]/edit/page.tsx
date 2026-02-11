@@ -24,11 +24,43 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
-
 import { Share2, GripVertical, Trash2, PlusCircle } from "lucide-react"
+import { mockForms, mockFormDetails, type Question } from "@/lib/mock-data"
+
+function renderQuestionInput(question: Question) {
+    switch (question.type) {
+        case 'long-text':
+            return <Textarea id={question.id} placeholder="Respuesta de texto largo" readOnly />
+        case 'multiple-choice':
+            return <Input id={question.id} placeholder="Respuesta de opción múltiple" readOnly />
+        default:
+            return <Input id={question.id} placeholder="Respuesta" readOnly />
+    }
+}
+
+function QuestionCard({ question }: { question: Question }) {
+    return (
+        <Card className="bg-card shadow-soft">
+            <CardContent className="pt-6">
+                <div className="flex items-start gap-4">
+                     <GripVertical className="h-6 w-6 text-muted-foreground mt-2 cursor-grab"/>
+                     <div className="flex-1 space-y-2">
+                        <Label htmlFor={question.id}>{question.label}</Label>
+                        {renderQuestionInput(question)}
+                     </div>
+                     <Button variant="ghost" size="icon"><Trash2 className="h-4 w-4 text-muted-foreground" /></Button>
+                </div>
+            </CardContent>
+        </Card>
+    )
+}
+
 
 export default function FormEditorPage({ params }: { params: { id: string } }) {
-  const formName = "Encuesta de Satisfacción Ciudadana"
+  const isNewForm = params.id === "new";
+  const form = isNewForm ? null : mockForms.find((f) => f.id === params.id);
+  const formName = isNewForm ? "Nuevo Formulario" : form?.title ?? "Editar Formulario";
+  const questions = isNewForm ? [] : mockFormDetails[params.id] ?? [];
 
   return (
     <div className="flex flex-col h-full">
@@ -47,7 +79,7 @@ export default function FormEditorPage({ params }: { params: { id: string } }) {
         <div className="flex items-center gap-4">
           <div className="flex items-center gap-2">
             <Label htmlFor="publish-switch">Publicar</Label>
-            <Switch id="publish-switch" defaultChecked />
+            <Switch id="publish-switch" defaultChecked={!isNewForm && form?.status === 'published'} />
           </div>
           <Button variant="outline">
             <Share2 className="mr-2 h-4 w-4" />
@@ -88,33 +120,17 @@ export default function FormEditorPage({ params }: { params: { id: string } }) {
         <div className="bg-muted/50 p-6 rounded-lg border border-dashed">
             <div className="max-w-3xl mx-auto space-y-6">
                 <h1 className="text-4xl font-bold">{formName}</h1>
-                <p className="text-muted-foreground">Vista previa de tu formulario.</p>
+                <p className="text-muted-foreground">{ isNewForm ? "Comienza a construir tu formulario." : "Vista previa de tu formulario."}</p>
                 
-                <Card className="bg-card shadow-soft">
-                    <CardContent className="pt-6">
-                        <div className="flex items-start gap-4">
-                             <GripVertical className="h-6 w-6 text-muted-foreground mt-2 cursor-grab"/>
-                             <div className="flex-1 space-y-2">
-                                <Label htmlFor="q1">¿Cuál es su nivel de satisfacción con los servicios municipales?</Label>
-                                <Input id="q1" placeholder="Respuesta de opción múltiple" readOnly />
-                             </div>
-                             <Button variant="ghost" size="icon"><Trash2 className="h-4 w-4 text-muted-foreground" /></Button>
-                        </div>
-                    </CardContent>
-                </Card>
-
-                 <Card className="bg-card shadow-soft">
-                    <CardContent className="pt-6">
-                        <div className="flex items-start gap-4">
-                             <GripVertical className="h-6 w-6 text-muted-foreground mt-2 cursor-grab"/>
-                             <div className="flex-1 space-y-2">
-                                <Label htmlFor="q2">¿Qué aspectos podríamos mejorar? (Opcional)</Label>
-                                <Textarea id="q2" placeholder="Respuesta de texto largo" readOnly />
-                             </div>
-                             <Button variant="ghost" size="icon"><Trash2 className="h-4 w-4 text-muted-foreground" /></Button>
-                        </div>
-                    </CardContent>
-                </Card>
+                {questions.length > 0 ? (
+                    questions.map((q) => <QuestionCard key={q.id} question={q} />)
+                ) : (
+                    <div className="py-20 flex flex-col items-center justify-center text-center">
+                        <p className="text-muted-foreground">Formulario vacío.</p>
+                        <p className="text-sm text-muted-foreground">Arrastra un control de campo para empezar.</p>
+                    </div>
+                )}
+                
 
                 <Button variant="outline" className="w-full">
                     <PlusCircle className="mr-2 h-4 w-4" />
