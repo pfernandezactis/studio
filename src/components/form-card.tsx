@@ -60,10 +60,14 @@ export default function FormCard({ form }: FormCardProps) {
         </div>
       </CardContent>
       <CardFooter>
-      {form.status === "published" ? (
+      {form.status === "published" && (
           <Badge variant="secondary" className="bg-green-100 text-green-800 border-green-200 dark:bg-green-900/50 dark:text-green-300 dark:border-green-800">Publicado</Badge>
-        ) : (
+        )}
+        {form.status === "draft" && (
           <Badge variant="outline">Borrador</Badge>
+        )}
+        {form.status === "paused" && (
+            <Badge variant="secondary" className="bg-yellow-100 text-yellow-800 border-yellow-200 dark:bg-yellow-900/50 dark:text-yellow-300 dark:border-yellow-800">Pausado</Badge>
         )}
       </CardFooter>
     </Card>

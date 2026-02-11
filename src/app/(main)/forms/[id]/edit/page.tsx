@@ -2,6 +2,7 @@
 "use client"
 
 import * as React from "react"
+import Link from "next/link"
 import {
   DndContext,
   closestCenter,
@@ -42,6 +43,14 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog"
+import {
   Accordion,
   AccordionContent,
   AccordionItem,
@@ -49,10 +58,21 @@ import {
 } from "@/components/ui/accordion"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { Separator } from "@/components/ui/separator"
-import { Share2, GripVertical, Trash2, PlusCircle, X } from "lucide-react"
+import {
+  Share2,
+  GripVertical,
+  Trash2,
+  PlusCircle,
+  X,
+  Eye,
+  Copy,
+  Check,
+  Rocket,
+  PauseCircle,
+  Play,
+} from "lucide-react"
 import { mockForms, mockFormDetails, type Question } from "@/lib/mock-data"
 
 function renderQuestionInput(question: Question) {
@@ -331,17 +351,33 @@ const typeLabels: Record<string, string> = {
 
 export default function FormEditorPage({ params }: { params: { id: string } }) {
   const isNewForm = params.id === "new"
-  const form = isNewForm ? null : mockForms.find((f) => f.id === params.id)
+  const initialForm = isNewForm ? null : mockForms.find((f) => f.id === params.id)
   
-  const [formTitle, setFormTitle] = React.useState(isNewForm ? "Nuevo Formulario" : form?.title ?? "Editar Formulario");
+  const [formTitle, setFormTitle] = React.useState(isNewForm ? "Nuevo Formulario" : initialForm?.title ?? "Editar Formulario");
+  const [formDescription, setFormDescription] = React.useState(isNewForm ? "Descripción del formulario (opcional)" : (initialForm?.description ?? ""));
   const [questions, setQuestions] = React.useState<Question[]>([])
   const [activeId, setActiveId] = React.useState<string | null>(null)
   const [selectedQuestionId, setSelectedQuestionId] = React.useState<string | null>(null);
+  
+  const [formStatus, setFormStatus] = React.useState(isNewForm ? 'draft' : (initialForm?.status ?? 'draft'));
+  const [saveStatus, setSaveStatus] = React.useState<'saved' | 'saving'>('saved');
+
+  const [copied, setCopied] = React.useState(false);
+  const formUrl = typeof window !== 'undefined' ? `${window.location.origin}/f/${params.id}` : '';
 
   React.useEffect(() => {
-    setQuestions(isNewForm ? [] : mockFormDetails[params.id] ?? [])
-    if (!isNewForm) {
-      setSelectedQuestionId(mockFormDetails[params.id]?.[0]?.id ?? null)
+    setSaveStatus('saving');
+    const timer = setTimeout(() => {
+        setSaveStatus('saved');
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [formTitle, formDescription, questions]);
+
+  React.useEffect(() => {
+    const details = mockFormDetails[params.id]
+    setQuestions(isNewForm ? [] : details ?? [])
+    if (!isNewForm && details?.length > 0) {
+      setSelectedQuestionId(details[0].id)
     }
   }, [isNewForm, params.id])
 
@@ -351,6 +387,19 @@ export default function FormEditorPage({ params }: { params: { id: string } }) {
       coordinateGetter: sortableKeyboardCoordinates,
     })
   )
+
+  const handlePublishToggle = () => {
+    setFormStatus(prevStatus => {
+        if (prevStatus === 'published') return 'paused';
+        return 'published';
+    });
+  };
+
+  const handleCopyUrl = () => {
+    navigator.clipboard.writeText(formUrl);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
 
   function handleUpdateQuestion(questionId: string, newProps: Partial<Question>) {
     setQuestions(qs => qs.map(q => q.id === questionId ? { ...q, ...newProps } : q));
@@ -462,17 +511,41 @@ export default function FormEditorPage({ params }: { params: { id: string } }) {
           </BreadcrumbList>
         </Breadcrumb>
         <div className="flex items-center gap-4">
-          <Button variant="outline">
-            <Share2 className="mr-2 h-4 w-4" />
-            Compartir
-          </Button>
-          <div className="flex items-center gap-2">
-            <Label htmlFor="publish-switch">Publicar</Label>
-            <Switch
-              id="publish-switch"
-              defaultChecked={!isNewForm && form?.status === "published"}
-            />
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            {saveStatus === 'saving' && <span>Guardando...</span>}
+            {saveStatus === 'saved' && <span className="flex items-center gap-1"><Check className="h-4 w-4" /> Guardado</span>}
           </div>
+          <Button variant="outline" asChild>
+            <Link href={`/f/${params.id}`} target="_blank">
+              <Eye className="mr-2 h-4 w-4" />
+              Vista previa
+            </Link>
+          </Button>
+          <Dialog>
+            <DialogTrigger asChild>
+              <Button variant="outline" disabled={formStatus !== 'published'}>
+                <Share2 className="mr-2 h-4 w-4" />
+                Compartir
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Comparte tu formulario</DialogTitle>
+                <DialogDescription>
+                  Cualquiera con el enlace podrá ver y responder este formulario.
+                </DialogDescription>
+              </DialogHeader>
+              <div className="flex items-center space-x-2">
+                <Input value={formUrl} readOnly />
+                <Button onClick={handleCopyUrl} size="icon" className="shrink-0">
+                  {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                </Button>
+              </div>
+            </DialogContent>
+          </Dialog>
+           <Button onClick={handlePublishToggle}>
+              {formStatus === 'published' ? <><PauseCircle className="mr-2 h-4 w-4" /> Pausar</> : <><Rocket className="mr-2 h-4 w-4" /> Publicar</>}
+           </Button>
         </div>
       </header>
       <DndContext
@@ -528,6 +601,8 @@ export default function FormEditorPage({ params }: { params: { id: string } }) {
                   className="text-4xl font-bold tracking-tight bg-transparent border-0 rounded-none shadow-none p-0 h-auto focus-visible:ring-0 -mx-1 px-1"
                 />
                 <Textarea
+                  value={formDescription}
+                  onChange={(e) => setFormDescription(e.target.value)}
                   placeholder="Descripción del formulario (opcional)"
                   className="bg-transparent border-0 rounded-none shadow-none p-0 h-auto focus-visible:ring-0 text-muted-foreground -mx-1 px-1"
                   rows={1}
@@ -564,5 +639,3 @@ export default function FormEditorPage({ params }: { params: { id: string } }) {
     </div>
   )
 }
-
-    
