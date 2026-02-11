@@ -44,41 +44,55 @@ export default function DashboardPage() {
   const router = useRouter()
   const [forms, setForms] = React.useState<Form[]>([])
   const [isLoading, setIsLoading] = React.useState(true)
+  
+  // State for the delete confirmation dialog
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false)
   const [formToDelete, setFormToDelete] = React.useState<Form | null>(null)
 
   React.useEffect(() => {
-    // On initial load, ensure localStorage is seeded with mock data if it's the first time.
     initializeFormData()
-
-    // Then, load all forms directly from localStorage. This is the single source of truth.
     const allForms = loadFormsFromStorage()
     setForms(allForms)
     setIsLoading(false)
-  }, []) // Empty dependency array ensures this runs only once on mount.
+  }, [])
+
+  // This effect ensures that the formToDelete state is cleared only *after*
+  // the dialog closing animation has finished. This prevents the dialog's
+  // content from changing during the animation, which was the root cause of the freeze.
+  React.useEffect(() => {
+    if (!isDeleteDialogOpen) {
+      const timer = setTimeout(() => {
+        setFormToDelete(null)
+      }, 300) // Animation duration is ~200ms, 300ms is a safe buffer
+      return () => clearTimeout(timer)
+    }
+  }, [isDeleteDialogOpen])
+
+
+  const handleInitiateDelete = (form: Form) => {
+    setFormToDelete(form)
+    setIsDeleteDialogOpen(true)
+  }
 
   const handleDeleteForm = () => {
     if (!formToDelete) return
+    
     const idToDelete = formToDelete.id
 
-    // First, remove the data from the persistent storage.
+    // 1. Remove the data from persistent storage.
     localStorage.removeItem(`form-data-${idToDelete}`)
+    
+    // 2. Immediately start closing the dialog.
+    // The `useEffect` above will handle cleaning up `formToDelete` state later.
+    setIsDeleteDialogOpen(false)
 
-    // Then, close the dialog. This will start its closing animation.
-    setFormToDelete(null)
-
-    // Wait for the dialog's closing animation (approx. 200ms) to complete
-    // before removing the card from the DOM. This prevents the UI from freezing
-    // by ensuring the animation finishes before the underlying content changes.
-    // A 300ms delay provides a safe buffer.
+    // 3. Defer the main list update to prevent UI conflicts with the dialog animation.
+    // This removes the card from the DOM *after* the dialog has fully closed.
     setTimeout(() => {
       setForms((prevForms) =>
         prevForms.filter((form) => form.id !== idToDelete)
       )
     }, 300)
-  }
-
-  const handleInitiateDelete = (form: Form) => {
-    setFormToDelete(form)
   }
 
   const handleCreateForm = () => {
@@ -111,13 +125,8 @@ export default function DashboardPage() {
       </div>
 
       <AlertDialog
-        open={!!formToDelete}
-        onOpenChange={(open) => {
-          if (!open) {
-            // This handles closing the dialog via Cancel, Escape, or clicking outside.
-            setFormToDelete(null)
-          }
-        }}
+        open={isDeleteDialogOpen}
+        onOpenChange={setIsDeleteDialogOpen}
       >
         <AlertDialogContent>
           <AlertDialogHeader>
