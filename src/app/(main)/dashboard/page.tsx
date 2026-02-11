@@ -82,13 +82,13 @@ export default function DashboardPage() {
     // Remove from localStorage
     localStorage.removeItem(`form-data-${formToDelete.id}`)
 
-    // Update state directly by filtering out the deleted form
+    // Update state to remove the card from the UI
     setForms((prevForms) =>
       prevForms.filter((form) => form.id !== formToDelete.id)
     )
 
-    // Close the dialog
-    setFormToDelete(null)
+    // The dialog's onOpenChange will handle setting formToDelete to null
+    // when the action button is clicked, which closes the dialog cleanly.
   }
 
   const handleInitiateDelete = (form: Form) => {
