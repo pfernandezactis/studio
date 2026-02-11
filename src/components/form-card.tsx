@@ -41,8 +41,7 @@ export default function FormCard({ form, onDelete }: FormCardProps) {
   const creationDate = format(parseISO(form.createdAt), "dd 'de' MMMM, yyyy", { locale: es });
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
 
-  const handleDelete = (e: React.MouseEvent) => {
-    e.stopPropagation();
+  const handleDelete = () => {
     onDelete(form.id);
     setIsDeleteDialogOpen(false);
   }
@@ -75,7 +74,11 @@ export default function FormCard({ form, onDelete }: FormCardProps) {
               <DropdownMenuItem><Share2 className="mr-2 h-4 w-4" /> Compartir</DropdownMenuItem>
               <DropdownMenuItem 
                 className="text-destructive focus:text-destructive-foreground focus:bg-destructive"
-                onSelect={(e) => { e.preventDefault(); setIsDeleteDialogOpen(true) }}
+                onSelect={(e) => { 
+                  e.stopPropagation();
+                  e.preventDefault(); 
+                  setIsDeleteDialogOpen(true) 
+                }}
               >
                 <Trash2 className="mr-2 h-4 w-4" /> Eliminar
               </DropdownMenuItem>
