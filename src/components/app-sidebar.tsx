@@ -41,7 +41,7 @@ export default function AppSidebar() {
 
   return (
     <>
-      <SidebarHeader>
+      <SidebarHeader className="items-center">
         <Logo />
       </SidebarHeader>
       <SidebarContent>
