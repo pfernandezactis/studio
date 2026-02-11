@@ -1,4 +1,5 @@
 
+
 "use client"
 
 import * as React from "react"
@@ -62,6 +63,12 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Separator } from "@/components/ui/separator"
 import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
+import {
   Share2,
   GripVertical,
   Trash2,
@@ -73,6 +80,7 @@ import {
   Rocket,
   PauseCircle,
   Play,
+  CloudUpload,
 } from "lucide-react"
 import { mockForms, mockFormDetails, type Question } from "@/lib/mock-data"
 
@@ -366,6 +374,8 @@ export default function FormEditorPage() {
 
   const [copied, setCopied] = React.useState(false);
   const formUrl = typeof window !== 'undefined' ? `${window.location.origin}/f/${params.id}` : '';
+  const saveTimerRef = React.useRef<NodeJS.Timeout>();
+
 
   React.useEffect(() => {
     const savedDataString = localStorage.getItem(`form-data-${params.id}`);
@@ -394,31 +404,41 @@ export default function FormEditorPage() {
     setIsLoaded(true);
   }, [params.id]);
 
-  React.useEffect(() => {
+  const handleSave = React.useCallback(() => {
     if (!isLoaded) return;
-
+  
+    clearTimeout(saveTimerRef.current);
     setSaveStatus('saving');
-    
+  
     const existingDataString = localStorage.getItem(`form-data-${params.id}`);
     const existingData = existingDataString ? JSON.parse(existingDataString) : null;
     const originalForm = mockForms.find(f => f.id === params.id);
-
+  
     const formData = {
-        id: params.id,
-        title: formTitle,
-        description: formDescription,
-        questions: questions,
-        status: formStatus,
-        createdAt: existingData?.createdAt || originalForm?.createdAt || new Date().toISOString(),
-        responseCount: existingData?.responseCount || originalForm?.responseCount || 0,
+      id: params.id,
+      title: formTitle,
+      description: formDescription,
+      questions: questions,
+      status: formStatus,
+      createdAt: existingData?.createdAt || originalForm?.createdAt || new Date().toISOString(),
+      responseCount: existingData?.responseCount || originalForm?.responseCount || 0,
     };
     localStorage.setItem(`form-data-${params.id}`, JSON.stringify(formData));
-
-    const timer = setTimeout(() => {
-        setSaveStatus('saved');
+  
+    saveTimerRef.current = setTimeout(() => {
+      setSaveStatus('saved');
     }, 1000);
-    return () => clearTimeout(timer);
-  }, [formTitle, formDescription, questions, formStatus, params.id, isLoaded]);
+  }, [isLoaded, params.id, formTitle, formDescription, questions, formStatus]);
+  
+  React.useEffect(() => {
+    // Auto-save on changes
+    handleSave();
+  }, [formTitle, formDescription, questions, formStatus, handleSave]);
+  
+  React.useEffect(() => {
+    // Cleanup timer on unmount
+    return () => clearTimeout(saveTimerRef.current);
+  }, []);
 
   const sensors = useSensors(
     useSensor(PointerSensor),
@@ -426,13 +446,6 @@ export default function FormEditorPage() {
       coordinateGetter: sortableKeyboardCoordinates,
     })
   )
-
-  const handlePublishToggle = () => {
-    setFormStatus(prevStatus => {
-        if (prevStatus === 'published') return 'paused';
-        return 'published';
-    });
-  };
 
   const handleCopyUrl = () => {
     navigator.clipboard.writeText(formUrl);
@@ -549,42 +562,87 @@ export default function FormEditorPage() {
             </BreadcrumbItem>
           </BreadcrumbList>
         </Breadcrumb>
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-2">
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             {saveStatus === 'saving' && <span>Guardando...</span>}
             {saveStatus === 'saved' && <span className="flex items-center gap-1"><Check className="h-4 w-4" /> Guardado</span>}
           </div>
-          <Button variant="outline" asChild>
-            <Link href={`/f/${params.id}`} target="_blank">
-              <Eye className="mr-2 h-4 w-4" />
-              Vista previa
-            </Link>
-          </Button>
-          <Dialog>
-            <DialogTrigger asChild>
-              <Button variant="outline" disabled={formStatus !== 'published'}>
-                <Share2 className="mr-2 h-4 w-4" />
-                Compartir
-              </Button>
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>Comparte tu formulario</DialogTitle>
-                <DialogDescription>
-                  Cualquiera con el enlace podrá ver y responder este formulario.
-                </DialogDescription>
-              </DialogHeader>
-              <div className="flex items-center space-x-2">
-                <Input value={formUrl} readOnly />
-                <Button onClick={handleCopyUrl} size="icon" className="shrink-0">
-                  {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+          
+          <TooltipProvider delayDuration={0}>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button variant="ghost" size="icon" asChild>
+                  <Link href={`/f/${params.id}`} target="_blank">
+                    <Eye className="h-4 w-4" />
+                    <span className="sr-only">Vista previa</span>
+                  </Link>
                 </Button>
-              </div>
-            </DialogContent>
-          </Dialog>
-           <Button onClick={handlePublishToggle}>
-              {formStatus === 'published' ? <><PauseCircle className="mr-2 h-4 w-4" /> Pausar</> : <><Rocket className="mr-2 h-4 w-4" /> Publicar</>}
-           </Button>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p>Vista previa</p>
+              </TooltipContent>
+            </Tooltip>
+
+            <Dialog>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <DialogTrigger asChild>
+                    <Button variant="ghost" size="icon" disabled={formStatus !== 'published'}>
+                      <Share2 className="h-4 w-4" />
+                       <span className="sr-only">Compartir</span>
+                    </Button>
+                  </DialogTrigger>
+                </TooltipTrigger>
+                <TooltipContent>
+                  <p>Compartir</p>
+                </TooltipContent>
+              </Tooltip>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Comparte tu formulario</DialogTitle>
+                  <DialogDescription>
+                    Cualquiera con el enlace podrá ver y responder este formulario.
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="flex items-center space-x-2">
+                  <Input value={formUrl} readOnly />
+                  <Button onClick={handleCopyUrl} size="icon" className="shrink-0">
+                    {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                  </Button>
+                </div>
+              </DialogContent>
+            </Dialog>
+            
+            {formStatus === 'published' && (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                    <Button variant="ghost" size="icon" onClick={() => setFormStatus('paused')}>
+                        <PauseCircle className="h-4 w-4" />
+                        <span className="sr-only">Pausar</span>
+                    </Button>
+                </TooltipTrigger>
+                <TooltipContent>
+                    <p>Pausar</p>
+                </TooltipContent>
+              </Tooltip>
+            )}
+          </TooltipProvider>
+
+          {formStatus === 'draft' && (
+            <Button size="sm" onClick={() => setFormStatus('published')}>
+              <Rocket className="mr-2 h-4 w-4" /> Publicar
+            </Button>
+          )}
+          {formStatus === 'paused' && (
+            <Button size="sm" onClick={() => setFormStatus('published')}>
+              <Play className="mr-2 h-4 w-4" /> Reanudar
+            </Button>
+          )}
+          {formStatus === 'published' && (
+            <Button size="sm" onClick={handleSave}>
+              <CloudUpload className="mr-2 h-4 w-4" /> Actualizar
+            </Button>
+          )}
         </div>
       </header>
       <DndContext
