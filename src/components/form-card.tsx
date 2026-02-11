@@ -18,33 +18,17 @@ import { MoreHorizontal, BarChart3, Share2, Trash2 } from "lucide-react";
 import type { Form } from "@/lib/mock-data";
 import { format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import * as React from "react";
 import { useRouter } from "next/navigation";
 
 type FormCardProps = {
   form: Form;
-  onDelete: (formId: string) => void;
+  onInitiateDelete: (form: Form) => void;
 };
 
-export default function FormCard({ form, onDelete }: FormCardProps) {
+export default function FormCard({ form, onInitiateDelete }: FormCardProps) {
   const router = useRouter();
   const creationDate = format(parseISO(form.createdAt), "dd 'de' MMMM, yyyy", { locale: es });
-  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
-
-  const handleDelete = () => {
-    onDelete(form.id);
-    setIsDeleteDialogOpen(false);
-  }
 
   const handleCardClick = (e: React.MouseEvent<HTMLDivElement>) => {
     // Do not navigate if clicking on any interactive element inside the card
@@ -78,7 +62,7 @@ export default function FormCard({ form, onDelete }: FormCardProps) {
                 className="text-destructive focus:text-destructive-foreground focus:bg-destructive"
                 onSelect={(e) => { 
                   e.preventDefault();
-                  setIsDeleteDialogOpen(true);
+                  onInitiateDelete(form);
                 }}
               >
                 <Trash2 className="mr-2 h-4 w-4" /> Eliminar
@@ -104,23 +88,6 @@ export default function FormCard({ form, onDelete }: FormCardProps) {
           )}
         </CardFooter>
       </Card>
-      <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Esta acción no se puede deshacer. Esto eliminará permanentemente tu
-              formulario y sus datos.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDelete} className="bg-destructive hover:bg-destructive/90">
-              Eliminar
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </>
   );
 }
