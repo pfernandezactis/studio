@@ -66,9 +66,10 @@ export default function DashboardPage() {
     // Then, close the dialog. This will start its closing animation.
     setFormToDelete(null)
 
-    // Wait for the dialog's closing animation (approx. 200-300ms) to complete
+    // Wait for the dialog's closing animation (approx. 200ms) to complete
     // before removing the card from the DOM. This prevents the UI from freezing
     // by ensuring the animation finishes before the underlying content changes.
+    // A 300ms delay provides a safe buffer.
     setTimeout(() => {
       setForms((prevForms) =>
         prevForms.filter((form) => form.id !== idToDelete)
