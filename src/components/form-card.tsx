@@ -67,7 +67,15 @@ export default function FormCard({ form, onDelete }: FormCardProps) {
                 <MoreHorizontal className="h-4 w-4" />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
+            <DropdownMenuContent 
+              align="end"
+              onPointerDownOutside={(e) => {
+                const target = e.target as HTMLElement;
+                if (target.closest('[data-radix-alert-dialog-content]')) {
+                  e.preventDefault();
+                }
+              }}
+            >
               <DropdownMenuItem asChild>
                   <Link href={`/forms/${form.id}/analysis`}><BarChart3 className="mr-2 h-4 w-4" /> Analizar</Link>
               </DropdownMenuItem>
@@ -75,9 +83,8 @@ export default function FormCard({ form, onDelete }: FormCardProps) {
               <DropdownMenuItem 
                 className="text-destructive focus:text-destructive-foreground focus:bg-destructive"
                 onSelect={(e) => { 
-                  e.stopPropagation();
-                  e.preventDefault(); 
-                  setIsDeleteDialogOpen(true) 
+                  e.preventDefault();
+                  setIsDeleteDialogOpen(true);
                 }}
               >
                 <Trash2 className="mr-2 h-4 w-4" /> Eliminar
