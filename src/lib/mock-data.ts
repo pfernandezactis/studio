@@ -14,7 +14,7 @@ export const mockForms: Form[] = [
     title: "Encuesta de Satisfacción Ciudadana",
     description: "Ayúdanos a mejorar nuestros servicios respondiendo esta breve encuesta.",
     createdAt: "2024-05-10T10:00:00Z",
-    responseCount: 1254,
+    responseCount: 5,
     status: "published",
   },
   {
@@ -22,7 +22,7 @@ export const mockForms: Form[] = [
     title: "Postulación a Fondos Concursables 2024",
     description: "Postula tu proyecto para obtener financiamiento.",
     createdAt: "2024-05-15T14:30:00Z",
-    responseCount: 832,
+    responseCount: 3,
     status: "published",
   },
   {
@@ -30,7 +30,7 @@ export const mockForms: Form[] = [
     title: "Registro de Asistencia a Evento Aniversario",
     description: "Confirma tu asistencia a la celebración de nuestro aniversario.",
     createdAt: "2024-06-01T09:00:00Z",
-    responseCount: 342,
+    responseCount: 3,
     status: "published",
   },
   {
@@ -46,7 +46,7 @@ export const mockForms: Form[] = [
     title: "Reporte de Incidencias en la Vía Pública",
     description: "Informa sobre problemas en calles, veredas o alumbrado público.",
     createdAt: "2024-06-25T16:45:00Z",
-    responseCount: 78,
+    responseCount: 2,
     status: "paused",
   },
   {
@@ -54,7 +54,7 @@ export const mockForms: Form[] = [
     title: "Inscripción a Talleres Culturales Gratuitos",
     description: "Inscríbete a los talleres de arte, música y más.",
     createdAt: "2024-07-01T12:00:00Z",
-    responseCount: 512,
+    responseCount: 3,
     status: "published",
   },
 ];

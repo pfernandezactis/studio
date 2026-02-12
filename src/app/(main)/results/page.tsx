@@ -30,7 +30,7 @@ function FormCardSkeleton() {
 function convertToCSV(questions: Question[], responses: any[]) {
     if (!questions.length || !responses.length) return ""
 
-    const headers = ["responseId", ...questions.map(q => q.label)]
+    const headers = ["ID de Respuesta", ...questions.map(q => q.label)]
     const csvRows = [headers.join(",")]
 
     for (const response of responses) {
