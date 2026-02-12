@@ -450,6 +450,7 @@ export default function FormEditor() {
 
   const formHeaderImages = PlaceHolderImages.filter(p => p.id.startsWith('form-header-'));
   const fileInputRef = React.useRef<HTMLInputElement>(null);
+  const [addQuestionPopoverOpen, setAddQuestionPopoverOpen] = React.useState(false);
 
 
   React.useEffect(() => {
@@ -870,7 +871,7 @@ export default function FormEditor() {
                         </SortableContext>
 
                         <div className="mt-6 flex justify-center">
-                            <Popover>
+                            <Popover open={addQuestionPopoverOpen} onOpenChange={setAddQuestionPopoverOpen}>
                                 <PopoverTrigger asChild>
                                     <Button variant="outline" size="sm">
                                         <PlusCircle className="mr-2 h-4 w-4" />
@@ -886,7 +887,10 @@ export default function FormEditor() {
                                                 key={control.type} 
                                                 variant="ghost" 
                                                 className="justify-start"
-                                                onClick={() => handleAddQuestion(control.type)}
+                                                onClick={() => {
+                                                    handleAddQuestion(control.type)
+                                                    setAddQuestionPopoverOpen(false)
+                                                }}
                                             >
                                                 <control.icon className="mr-2 h-4 w-4" />
                                                 {control.label}
