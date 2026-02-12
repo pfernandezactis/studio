@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react"
+import { useSearchParams } from "next/navigation"
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -50,7 +51,12 @@ function AnalysisPageSkeleton() {
 
 export default function AnalysisPage({ params }: { params: { id: string } }) {
   const [form, setForm] = React.useState<(Form & { questions: Question[] }) | null>(null)
+  const searchParams = useSearchParams();
   
+  const from = searchParams.get('from');
+  const breadcrumbLink = from === 'results' ? '/results' : '/dashboard';
+  const breadcrumbText = from === 'results' ? 'Resultados' : 'Panel de Control';
+
   React.useEffect(() => {
     if (params.id) {
         const savedDataString = localStorage.getItem(`form-data-${params.id}`);
@@ -72,7 +78,7 @@ export default function AnalysisPage({ params }: { params: { id: string } }) {
       <Breadcrumb>
         <BreadcrumbList>
           <BreadcrumbItem>
-            <BreadcrumbLink href="/dashboard">Panel de Control</BreadcrumbLink>
+            <BreadcrumbLink href={breadcrumbLink}>{breadcrumbText}</BreadcrumbLink>
           </BreadcrumbItem>
           <BreadcrumbSeparator />
           <BreadcrumbItem>

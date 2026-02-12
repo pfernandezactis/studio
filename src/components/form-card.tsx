@@ -40,7 +40,7 @@ const FormCard = React.memo(({ form, onDeleteRequest, onDownloadRequest }: FormC
         return;
     }
     
-    const targetUrl = isResultsPage ? `/forms/${form.id}/analysis` : `/forms/${form.id}/edit`;
+    const targetUrl = isResultsPage ? `/forms/${form.id}/analysis?from=results` : `/forms/${form.id}/edit`;
     router.push(targetUrl);
   };
 
@@ -75,7 +75,7 @@ const FormCard = React.memo(({ form, onDeleteRequest, onDownloadRequest }: FormC
               </DropdownMenuItem>
             ) : (
               <DropdownMenuItem asChild>
-                <Link href={`/forms/${form.id}/analysis`}><BarChart3 className="mr-2 h-4 w-4" /> Analizar</Link>
+                <Link href={`/forms/${form.id}/analysis?from=dashboard`}><BarChart3 className="mr-2 h-4 w-4" /> Analizar</Link>
               </DropdownMenuItem>
             )}
 
