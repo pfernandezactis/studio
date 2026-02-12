@@ -45,7 +45,6 @@ export default function DashboardPage() {
   const [forms, setForms] = React.useState<Form[]>([])
   const [isLoading, setIsLoading] = React.useState(true)
 
-  // 👇 NUEVO: Estado para controlar el diálogo
   const [formToDelete, setFormToDelete] = React.useState<Form | null>(null)
   const [dialogOpen, setDialogOpen] = React.useState(false)
 
@@ -56,30 +55,23 @@ export default function DashboardPage() {
     setIsLoading(false)
   }, [])
 
-  // 👇 MODIFICADO: Solo abre el diálogo, no elimina aún
   const handleDeleteRequest = React.useCallback((form: Form) => {
     setFormToDelete(form)
     setDialogOpen(true)
   }, [])
 
-  // 👇 NUEVO: Confirmación real — espera cierre del diálogo antes de eliminar
   const handleConfirmDelete = React.useCallback(() => {
-    setDialogOpen(false)
-    // ⚠️ El setTimeout permite que el diálogo se desmonte limpiamente
-    // antes de mutar el DOM/estado, evitando el "velo congelado"
-    setTimeout(() => {
-      if (formToDelete) {
-        localStorage.removeItem(`form-data-${formToDelete.id}`)
-        setForms((prev) => prev.filter((f) => f.id !== formToDelete.id))
-        setFormToDelete(null)
-      }
-    }, 100)
+    if (formToDelete) {
+      localStorage.removeItem(`form-data-${formToDelete.id}`)
+      setForms((prev) => prev.filter((f) => f.id !== formToDelete.id))
+      setFormToDelete(null) // Limpia el estado después de eliminar
+    }
+    setDialogOpen(false) // Cierra el diálogo
   }, [formToDelete])
 
-  // 👇 NUEVO: Cancelar limpia todo correctamente
   const handleCancelDelete = React.useCallback(() => {
     setDialogOpen(false)
-    setTimeout(() => setFormToDelete(null), 100)
+    setFormToDelete(null)
   }, [])
 
   const handleCreateForm = () => {
@@ -105,14 +97,13 @@ export default function DashboardPage() {
               <FormCard
                 key={form.id}
                 form={form}
-                onDeleteRequest={handleDeleteRequest} // 👈 apunta al nuevo handler
+                onDeleteRequest={handleDeleteRequest}
               />
             ))}
       </div>
 
-      {/* 👇 NUEVO: Diálogo de confirmación controlado desde el padre */}
       <AlertDialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <AlertDialogContent>
+        <AlertDialogContent onCloseAutoFocus={(e) => e.preventDefault()}>
           <AlertDialogHeader>
             <AlertDialogTitle>¿Eliminar formulario?</AlertDialogTitle>
             <AlertDialogDescription>
