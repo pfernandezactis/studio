@@ -62,7 +62,7 @@ export default function ResultsPage() {
   React.useEffect(() => {
     initializeFormData()
     const allForms = loadFormsFromStorage()
-    const filteredForms = allForms.filter(f => f.status === 'published' && f.responseCount > 0);
+    const filteredForms = allForms.filter(f => f.responseCount > 0);
     setForms(filteredForms)
     setIsLoading(false)
   }, [])
