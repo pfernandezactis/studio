@@ -1,3 +1,4 @@
+
 import * as React from "react";
 import Link from "next/link";
 import {
@@ -23,10 +24,10 @@ import { useRouter } from "next/navigation";
 
 type FormCardProps = {
   form: Form;
-  onDelete: (formId: string) => void;
+  onDeleteRequest: (form: Form) => void;
 };
 
-function FormCard({ form, onDelete }: FormCardProps) {
+const FormCard = React.memo(({ form, onDeleteRequest }: FormCardProps) => {
   const router = useRouter();
   const creationDate = format(parseISO(form.createdAt), "dd 'de' MMMM, yyyy", { locale: es });
 
@@ -36,6 +37,10 @@ function FormCard({ form, onDelete }: FormCardProps) {
         return;
     }
     router.push(`/forms/${form.id}/edit`);
+  };
+
+  const handleDropdownSelect = (e: Event) => {
+    e.preventDefault();
   };
 
   return (
@@ -60,7 +65,10 @@ function FormCard({ form, onDelete }: FormCardProps) {
               <DropdownMenuItem><Share2 className="mr-2 h-4 w-4" /> Compartir</DropdownMenuItem>
               <DropdownMenuItem 
                 className="text-destructive focus:text-destructive-foreground focus:bg-destructive"
-                onSelect={() => onDelete(form.id)}
+                onSelect={(e) => {
+                  e.preventDefault();
+                  onDeleteRequest(form);
+                }}
               >
                 <Trash2 className="mr-2 h-4 w-4" /> Eliminar
               </DropdownMenuItem>
@@ -87,6 +95,7 @@ function FormCard({ form, onDelete }: FormCardProps) {
       </Card>
     </>
   );
-}
+});
 
+FormCard.displayName = 'FormCard';
 export default FormCard;
