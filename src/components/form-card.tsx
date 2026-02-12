@@ -23,10 +23,10 @@ import { useRouter } from "next/navigation";
 
 type FormCardProps = {
   form: Form;
-  onInitiateDelete: (form: Form) => void;
+  onDelete: (formId: string) => void;
 };
 
-function FormCard({ form, onInitiateDelete }: FormCardProps) {
+function FormCard({ form, onDelete }: FormCardProps) {
   const router = useRouter();
   const creationDate = format(parseISO(form.createdAt), "dd 'de' MMMM, yyyy", { locale: es });
 
@@ -60,10 +60,7 @@ function FormCard({ form, onInitiateDelete }: FormCardProps) {
               <DropdownMenuItem><Share2 className="mr-2 h-4 w-4" /> Compartir</DropdownMenuItem>
               <DropdownMenuItem 
                 className="text-destructive focus:text-destructive-foreground focus:bg-destructive"
-                onSelect={(e) => { 
-                  e.preventDefault();
-                  onInitiateDelete(form);
-                }}
+                onSelect={() => onDelete(form.id)}
               >
                 <Trash2 className="mr-2 h-4 w-4" /> Eliminar
               </DropdownMenuItem>
@@ -92,7 +89,4 @@ function FormCard({ form, onInitiateDelete }: FormCardProps) {
   );
 }
 
-// Wrap the component in React.memo. This is a performance optimization that
-// prevents the component from re-rendering if its props have not changed.
-// This is key to fixing the overall application slowness.
-export default React.memo(FormCard);
+export default FormCard;

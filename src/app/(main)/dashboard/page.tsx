@@ -9,16 +9,6 @@ import FormCard from "@/components/form-card"
 import { useRouter } from "next/navigation"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Card, CardHeader, CardContent, CardFooter } from "@/components/ui/card"
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
 import { initializeFormData, loadFormsFromStorage } from "@/lib/data-manager"
 
 function FormCardSkeleton() {
@@ -43,9 +33,6 @@ export default function DashboardPage() {
   const router = useRouter()
   const [forms, setForms] = React.useState<Form[]>([])
   const [isLoading, setIsLoading] = React.useState(true)
-  
-  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false)
-  const [formToDelete, setFormToDelete] = React.useState<Form | null>(null)
 
   React.useEffect(() => {
     initializeFormData()
@@ -54,37 +41,14 @@ export default function DashboardPage() {
     setIsLoading(false)
   }, [])
 
-  // This effect ensures that the formToDelete state is cleared after the
-  // dialog has had time to animate closed, preventing content flicker.
-  React.useEffect(() => {
-    if (!isDeleteDialogOpen) {
-      const timer = setTimeout(() => {
-        setFormToDelete(null)
-      }, 300) // A delay slightly longer than the dialog's close animation.
-      return () => clearTimeout(timer)
-    }
-  }, [isDeleteDialogOpen])
-
-  // Memoize this handler with useCallback to improve performance. This prevents
-  // FormCard components from re-rendering unnecessarily, fixing the UI lag.
-  const handleInitiateDelete = React.useCallback((form: Form) => {
-    setFormToDelete(form)
-    setIsDeleteDialogOpen(true)
-  }, [])
-
-  // This function is called when the user confirms the deletion.
-  const handleDeleteForm = () => {
-    if (!formToDelete) return
-    
+  const handleDeleteForm = (formId: string) => {
     // 1. Delete the data from persistent storage.
-    localStorage.removeItem(`form-data-${formToDelete.id}`)
+    localStorage.removeItem(`form-data-${formId}`)
     
     // 2. Update the local UI state to remove the card immediately.
     setForms((prevForms) =>
-      prevForms.filter((form) => form.id !== formToDelete.id)
+      prevForms.filter((form) => form.id !== formId)
     )
-    // The dialog will close automatically because AlertDialogAction triggers onOpenChange(false).
-    // The UI freeze is prevented by the `onCloseAutoFocus` prop on AlertDialogContent.
   }
 
   const handleCreateForm = () => {
@@ -110,40 +74,11 @@ export default function DashboardPage() {
             <FormCard
               key={form.id}
               form={form}
-              onInitiateDelete={handleInitiateDelete}
+              onDelete={handleDeleteForm}
             />
           ))
         )}
       </div>
-
-      <AlertDialog
-        open={isDeleteDialogOpen}
-        onOpenChange={setIsDeleteDialogOpen}
-      >
-        {/*
-          This is the critical fix for the UI freeze. It prevents the dialog
-          from trying to return focus to an element that may have been unmounted
-          (the delete button on the card), which would crash the browser's focus manager.
-        */}
-        <AlertDialogContent onCloseAutoFocus={(e) => e.preventDefault()}>
-          <AlertDialogHeader>
-            <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Esta acción no se puede deshacer. Esto eliminará permanentemente el
-              formulario &quot;{formToDelete?.title}&quot; y todos sus datos.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleDeleteForm}
-              className="bg-destructive hover:bg-destructive/90"
-            >
-              Eliminar
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </>
   )
 }
