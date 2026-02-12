@@ -1,3 +1,6 @@
+"use client";
+
+import * as React from "react"
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -12,13 +15,57 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { mockFormDetails, mockResponses } from "@/lib/mock-data"
+import { mockResponses, type Form, type Question } from "@/lib/mock-data"
 import AnalysisTabs from "@/components/analysis-tabs"
+import { Skeleton } from "@/components/ui/skeleton";
+
+function AnalysisPageSkeleton() {
+    return (
+    <div className="space-y-6">
+       <Skeleton className="h-6 w-1/2" />
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+            <Card>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                    <Skeleton className="h-4 w-3/4" />
+                </CardHeader>
+                <CardContent>
+                    <Skeleton className="h-8 w-1/4" />
+                </CardContent>
+            </Card>
+             <Card>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                    <Skeleton className="h-4 w-3/4" />
+                </CardHeader>
+                <CardContent>
+                    <Skeleton className="h-8 w-1/4" />
+                </CardContent>
+            </Card>
+        </div>
+        <Skeleton className="h-10 w-48" />
+        <Skeleton className="h-96 w-full" />
+    </div>
+    )
+}
+
 
 export default function AnalysisPage({ params }: { params: { id: string } }) {
-  const formName = "Encuesta de Satisfacción Ciudadana"
-  const question = mockFormDetails[params.id]?.[0]
+  const [form, setForm] = React.useState<(Form & { questions: Question[] }) | null>(null)
+  
+  React.useEffect(() => {
+    if (params.id) {
+        const savedDataString = localStorage.getItem(`form-data-${params.id}`);
+        if (savedDataString) {
+            setForm(JSON.parse(savedDataString));
+        }
+    }
+  }, [params.id]);
+
+  // Responses are only available for mock forms for now
   const responses = mockResponses[params.id as keyof typeof mockResponses]
+
+  if (!form) {
+    return <AnalysisPageSkeleton />;
+  }
 
   return (
     <div className="space-y-6">
@@ -29,7 +76,7 @@ export default function AnalysisPage({ params }: { params: { id: string } }) {
           </BreadcrumbItem>
           <BreadcrumbSeparator />
           <BreadcrumbItem>
-            <BreadcrumbPage>{formName} - Análisis</BreadcrumbPage>
+            <BreadcrumbPage>{form.title} - Análisis</BreadcrumbPage>
           </BreadcrumbItem>
         </BreadcrumbList>
       </Breadcrumb>
@@ -42,7 +89,7 @@ export default function AnalysisPage({ params }: { params: { id: string } }) {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{responses?.individual.length ?? 0}</div>
+            <div className="text-2xl font-bold">{form.responseCount}</div>
           </CardContent>
         </Card>
         <Card className="bg-card/80 backdrop-blur-sm border-white/20 shadow-soft">
@@ -54,7 +101,7 @@ export default function AnalysisPage({ params }: { params: { id: string } }) {
           </CardContent>
         </Card>
       </div>
-      <AnalysisTabs question={question} responses={responses} />
+      <AnalysisTabs questions={form.questions} responses={responses} />
     </div>
   )
 }
