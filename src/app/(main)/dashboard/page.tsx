@@ -44,7 +44,6 @@ export default function DashboardPage() {
   const [forms, setForms] = React.useState<Form[]>([])
   const [isLoading, setIsLoading] = React.useState(true)
   
-  // State for the new, clean confirmation dialog
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false)
   const [formToDelete, setFormToDelete] = React.useState<Form | null>(null)
 
@@ -55,25 +54,19 @@ export default function DashboardPage() {
     setIsLoading(false)
   }, [])
 
-  // This function is called from the FormCard to request the deletion confirmation
   const handleDeleteRequest = (form: Form) => {
     setFormToDelete(form)
     setIsDeleteDialogOpen(true)
   }
 
-  // This is the actual deletion logic, called only from the dialog's confirm button
   const handleDeleteConfirm = () => {
     if (!formToDelete) return
 
-    // 1. Delete data from persistent storage
     localStorage.removeItem(`form-data-${formToDelete.id}`)
 
-    // 2. Update the local UI state to remove the card
     setForms((prevForms) =>
       prevForms.filter((form) => form.id !== formToDelete.id)
     )
-    
-    // The dialog will close automatically because its `open` prop is bound to `isDeleteDialogOpen`
   }
 
   const handleCreateForm = () => {
@@ -103,7 +96,6 @@ export default function DashboardPage() {
             ))}
       </div>
 
-      {/* New, clean, and robust confirmation dialog */}
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
         <AlertDialogContent onCloseAutoFocus={(e) => e.preventDefault()}>
           <AlertDialogHeader>
