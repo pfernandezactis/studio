@@ -32,38 +32,37 @@ function convertToCSV(questions: Question[], responses: any[]): string {
         return "";
     }
 
-    const processRow = (row: string[]): string => {
-        return row.map(cell => {
-            let processedCell = cell === null || cell === undefined ? '' : String(cell);
-            // Escape double quotes by doubling them
-            processedCell = processedCell.replace(/"/g, '""');
-            // If the cell contains a comma, a newline, or a double quote, enclose it in double quotes
-            if (processedCell.search(/("|,|\n)/g) >= 0) {
-                processedCell = `"${processedCell}"`;
-            }
-            return processedCell;
-        }).join(',');
+    const escapeCell = (cellValue: any): string => {
+        let cell = String(cellValue ?? '');
+
+        // If the cell contains a quote, a comma, or a newline, it needs to be quoted.
+        const needsQuotes = cell.includes(',') || cell.includes('"') || cell.includes('\n') || cell.includes('\r');
+
+        if (needsQuotes) {
+            // Escape existing quotes by doubling them
+            const escapedQuotes = cell.replace(/"/g, '""');
+            // Wrap the entire cell in quotes
+            return `"${escapedQuotes}"`;
+        }
+
+        return cell;
     };
 
-    const headers = questions.map(q => q.label || '');
-    const csvRows = [processRow(headers)];
+    // Create header row
+    const headerRow = questions.map(q => escapeCell(q.label)).join(',');
 
-    for (const response of responses) {
-        const rowData = questions.map(q => {
+    // Create data rows
+    const dataRows = responses.map(response => {
+        return questions.map(q => {
             const answer = response.answers[q.id];
-            if (answer === null || answer === undefined) {
-                return '';
-            }
             if (Array.isArray(answer)) {
-                // For checkbox answers, join with a semicolon.
-                return answer.join('; ');
+                return escapeCell(answer.join('; '));
             }
-            return String(answer);
-        });
-        csvRows.push(processRow(rowData));
-    }
+            return escapeCell(answer);
+        }).join(',');
+    });
 
-    return csvRows.join('\n');
+    return [headerRow, ...dataRows].join('\n');
 }
 
 
