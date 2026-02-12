@@ -1,4 +1,3 @@
-
 "use client"
 
 import * as React from "react"
@@ -45,7 +44,6 @@ export default function DashboardPage() {
   const [forms, setForms] = React.useState<Form[]>([])
   const [isLoading, setIsLoading] = React.useState(true)
   
-  // State for the delete confirmation dialog
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false)
   const [formToDelete, setFormToDelete] = React.useState<Form | null>(null)
 
@@ -56,15 +54,11 @@ export default function DashboardPage() {
     setIsLoading(false)
   }, [])
 
-  // This effect is the key to the fix. It ensures that the `formToDelete` state,
-  // which is used by the dialog's content, is only cleared *after* the dialog's
-  // closing animation has completely finished. This prevents the race condition
-  // that was causing the overlay to get stuck.
   React.useEffect(() => {
     if (!isDeleteDialogOpen) {
       const timer = setTimeout(() => {
         setFormToDelete(null)
-      }, 300) // Animation duration is ~200ms, 300ms is a safe buffer
+      }, 300)
       return () => clearTimeout(timer)
     }
   }, [isDeleteDialogOpen])
@@ -80,16 +74,10 @@ export default function DashboardPage() {
     
     const idToDelete = formToDelete.id
 
-    // 1. Remove the data from persistent storage.
     localStorage.removeItem(`form-data-${idToDelete}`)
     
-    // 2. Immediately start closing the dialog. This triggers its animation.
-    // The `useEffect` above will handle cleaning up `formToDelete` state later.
     setIsDeleteDialogOpen(false)
 
-    // 3. Defer the main list update to prevent UI conflicts with the dialog animation.
-    // This removes the card from the DOM *after* the dialog has fully closed,
-    // ensuring a clean and sequential process.
     setTimeout(() => {
       setForms((prevForms) =>
         prevForms.filter((form) => form.id !== idToDelete)
@@ -130,7 +118,7 @@ export default function DashboardPage() {
         open={isDeleteDialogOpen}
         onOpenChange={setIsDeleteDialogOpen}
       >
-        <AlertDialogContent>
+        <AlertDialogContent onCloseAutoFocus={(e) => e.preventDefault()}>
           <AlertDialogHeader>
             <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
             <AlertDialogDescription>
