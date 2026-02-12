@@ -1,3 +1,4 @@
+
 "use client"
 
 import * as React from "react"
@@ -10,6 +11,16 @@ import { useRouter } from "next/navigation"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Card, CardHeader, CardContent, CardFooter } from "@/components/ui/card"
 import { initializeFormData, loadFormsFromStorage } from "@/lib/data-manager"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 
 function FormCardSkeleton() {
   return (
@@ -34,6 +45,10 @@ export default function DashboardPage() {
   const [forms, setForms] = React.useState<Form[]>([])
   const [isLoading, setIsLoading] = React.useState(true)
 
+  // 👇 NUEVO: Estado para controlar el diálogo
+  const [formToDelete, setFormToDelete] = React.useState<Form | null>(null)
+  const [dialogOpen, setDialogOpen] = React.useState(false)
+
   React.useEffect(() => {
     initializeFormData()
     const allForms = loadFormsFromStorage()
@@ -41,15 +56,30 @@ export default function DashboardPage() {
     setIsLoading(false)
   }, [])
 
-  // La lógica de eliminación es ahora directa e inmediata. No hay diálogos.
-  const handleDeleteForm = React.useCallback((formToDelete: Form) => {
-    // 1. Eliminación inmediata del almacenamiento
-    localStorage.removeItem(`form-data-${formToDelete.id}`)
+  // 👇 MODIFICADO: Solo abre el diálogo, no elimina aún
+  const handleDeleteRequest = React.useCallback((form: Form) => {
+    setFormToDelete(form)
+    setDialogOpen(true)
+  }, [])
 
-    // 2. Actualización de la interfaz para remover la tarjeta
-    setForms((prevForms) =>
-      prevForms.filter((form) => form.id !== formToDelete.id)
-    )
+  // 👇 NUEVO: Confirmación real — espera cierre del diálogo antes de eliminar
+  const handleConfirmDelete = React.useCallback(() => {
+    setDialogOpen(false)
+    // ⚠️ El setTimeout permite que el diálogo se desmonte limpiamente
+    // antes de mutar el DOM/estado, evitando el "velo congelado"
+    setTimeout(() => {
+      if (formToDelete) {
+        localStorage.removeItem(`form-data-${formToDelete.id}`)
+        setForms((prev) => prev.filter((f) => f.id !== formToDelete.id))
+        setFormToDelete(null)
+      }
+    }, 100)
+  }, [formToDelete])
+
+  // 👇 NUEVO: Cancelar limpia todo correctamente
+  const handleCancelDelete = React.useCallback(() => {
+    setDialogOpen(false)
+    setTimeout(() => setFormToDelete(null), 100)
   }, [])
 
   const handleCreateForm = () => {
@@ -65,6 +95,7 @@ export default function DashboardPage() {
           Crear Formulario
         </Button>
       </PageHeader>
+
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {isLoading
           ? Array.from({ length: 6 }).map((_, index) => (
@@ -74,10 +105,31 @@ export default function DashboardPage() {
               <FormCard
                 key={form.id}
                 form={form}
-                onDeleteRequest={handleDeleteForm}
+                onDeleteRequest={handleDeleteRequest} // 👈 apunta al nuevo handler
               />
             ))}
       </div>
+
+      {/* 👇 NUEVO: Diálogo de confirmación controlado desde el padre */}
+      <AlertDialog open={dialogOpen} onOpenChange={setDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>¿Eliminar formulario?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Esta acción no se puede deshacer. El formulario{" "}
+              <strong>"{formToDelete?.title}"</strong> será eliminado permanentemente.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={handleCancelDelete}>
+              Cancelar
+            </AlertDialogCancel>
+            <AlertDialogAction onClick={handleConfirmDelete}>
+              Eliminar
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   )
 }
