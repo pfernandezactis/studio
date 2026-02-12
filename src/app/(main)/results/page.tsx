@@ -27,35 +27,43 @@ function FormCardSkeleton() {
   )
 }
 
-function convertToCSV(questions: Question[], responses: any[]) {
+function convertToCSV(questions: Question[], responses: any[]): string {
     if (!questions || questions.length === 0 || !responses || responses.length === 0) {
         return "";
     }
 
-    // Sanitize headers to prevent issues with commas or quotes within labels
-    const headers = questions.map(q => `"${(q.label || '').replace(/"/g, '""')}"`);
-    const csvRows = [headers.join(",")];
+    const processRow = (row: string[]): string => {
+        return row.map(cell => {
+            let processedCell = cell === null || cell === undefined ? '' : String(cell);
+            // Escape double quotes by doubling them
+            processedCell = processedCell.replace(/"/g, '""');
+            // If the cell contains a comma, a newline, or a double quote, enclose it in double quotes
+            if (processedCell.search(/("|,|\n)/g) >= 0) {
+                processedCell = `"${processedCell}"`;
+            }
+            return processedCell;
+        }).join(',');
+    };
+
+    const headers = questions.map(q => q.label || '');
+    const csvRows = [processRow(headers)];
 
     for (const response of responses) {
-        const values = questions.map(q => {
+        const rowData = questions.map(q => {
             const answer = response.answers[q.id];
-            let sanitizedAnswer;
-
             if (answer === null || answer === undefined) {
-              sanitizedAnswer = '""'; // Empty quoted string for null/undefined
-            } else if (Array.isArray(answer)) {
-              // For checkbox answers, join with a semicolon and quote the result
-              sanitizedAnswer = `"${answer.join('; ').replace(/"/g, '""')}"`;
-            } else {
-              // For all other types, convert to string and quote
-              sanitizedAnswer = `"${String(answer).replace(/"/g, '""')}"`;
+                return '';
             }
-            return sanitizedAnswer;
+            if (Array.isArray(answer)) {
+                // For checkbox answers, join with a semicolon.
+                return answer.join('; ');
+            }
+            return String(answer);
         });
-        csvRows.push(values.join(","));
+        csvRows.push(processRow(rowData));
     }
 
-    return csvRows.join("\n");
+    return csvRows.join('\n');
 }
 
 
