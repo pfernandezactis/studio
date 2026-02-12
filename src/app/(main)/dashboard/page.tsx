@@ -2,18 +2,8 @@
 "use client"
 
 import * as React from "react"
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
-import { PlusCircle, AlertTriangle } from "lucide-react"
+import { PlusCircle } from "lucide-react"
 import PageHeader from "@/components/page-header"
 import { type Form } from "@/lib/mock-data"
 import FormCard from "@/components/form-card"
@@ -44,7 +34,6 @@ export default function DashboardPage() {
   const router = useRouter()
   const [forms, setForms] = React.useState<Form[]>([])
   const [isLoading, setIsLoading] = React.useState(true)
-  const [formToDelete, setFormToDelete] = React.useState<Form | null>(null)
 
   React.useEffect(() => {
     initializeFormData()
@@ -53,11 +42,7 @@ export default function DashboardPage() {
     setIsLoading(false)
   }, [])
 
-  const handleDeleteRequest = (form: Form) => {
-    setFormToDelete(form)
-  }
-
-  const handleDeleteConfirm = () => {
+  const handleDelete = (formToDelete: Form) => {
     if (!formToDelete) return
 
     // 1. Delete the data from persistent storage.
@@ -67,9 +52,6 @@ export default function DashboardPage() {
     setForms((prevForms) =>
       prevForms.filter((form) => form.id !== formToDelete.id)
     )
-
-    // 3. Close the dialog by resetting the state.
-    setFormToDelete(null)
   }
 
   const handleCreateForm = () => {
@@ -94,45 +76,10 @@ export default function DashboardPage() {
               <FormCard
                 key={form.id}
                 form={form}
-                onDeleteRequest={handleDeleteRequest}
+                onDelete={handleDelete}
               />
             ))}
       </div>
-
-      <AlertDialog
-        open={!!formToDelete}
-        onOpenChange={(open) => !open && setFormToDelete(null)}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle className="flex items-center gap-2">
-              <AlertTriangle className="text-destructive" />
-              Confirmación de Eliminación
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              Esta acción es definitiva y no se puede deshacer. Se eliminará el
-              formulario{" "}
-              <strong className="text-foreground">
-                &quot;{formToDelete?.title}&quot;
-              </strong>{" "}
-              y todos sus resultados permanentemente.
-              <br />
-              <br />
-              Si no estás seguro, puedes cancelar o pausar el formulario desde
-              el panel de edición.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleDeleteConfirm}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            >
-              Sí, eliminar definitivamente
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </>
   )
 }

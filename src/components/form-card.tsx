@@ -24,10 +24,10 @@ import { useRouter } from "next/navigation";
 
 type FormCardProps = {
   form: Form;
-  onDeleteRequest: (form: Form) => void;
+  onDelete: (form: Form) => void;
 };
 
-const FormCard = React.memo(({ form, onDeleteRequest }: FormCardProps) => {
+const FormCard = React.memo(({ form, onDelete }: FormCardProps) => {
   const router = useRouter();
   const creationDate = format(parseISO(form.createdAt), "dd 'de' MMMM, yyyy", { locale: es });
 
@@ -67,7 +67,7 @@ const FormCard = React.memo(({ form, onDeleteRequest }: FormCardProps) => {
                 className="text-destructive focus:text-destructive-foreground focus:bg-destructive"
                 onSelect={(e) => {
                   e.preventDefault();
-                  onDeleteRequest(form);
+                  onDelete(form);
                 }}
               >
                 <Trash2 className="mr-2 h-4 w-4" /> Eliminar
