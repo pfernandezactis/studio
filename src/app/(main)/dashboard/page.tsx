@@ -62,11 +62,16 @@ export default function DashboardPage() {
   const handleDeleteConfirm = () => {
     if (!formToDelete) return
 
+    // 1. Perform action
     localStorage.removeItem(`form-data-${formToDelete.id}`)
 
+    // 2. Update UI
     setForms((prevForms) =>
       prevForms.filter((form) => form.id !== formToDelete.id)
     )
+    
+    // 3. Reset state (dialog closes via onOpenChange)
+    setFormToDelete(null);
   }
 
   const handleCreateForm = () => {
