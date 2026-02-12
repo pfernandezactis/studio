@@ -28,26 +28,34 @@ function FormCardSkeleton() {
 }
 
 function convertToCSV(questions: Question[], responses: any[]) {
-    if (!questions.length || !responses.length) return ""
+    if (!questions || questions.length === 0 || !responses || responses.length === 0) {
+        return "";
+    }
 
-    const headers = questions.map(q => q.label)
-    const csvRows = [headers.join(",")]
+    // Sanitize headers to prevent issues with commas or quotes within labels
+    const headers = questions.map(q => `"${(q.label || '').replace(/"/g, '""')}"`);
+    const csvRows = [headers.join(",")];
 
     for (const response of responses) {
         const values = questions.map(q => {
-            const answer = response.answers[q.id]
-            // Sanitize answer for CSV: quote strings, handle arrays and empty values
-            const sanitizedAnswer = typeof answer === 'string'
-              ? `"${answer.replace(/"/g, '""')}"`
-              : Array.isArray(answer) 
-                ? `"${answer.join(";").replace(/"/g, '""')}"`
-                : `"${answer || ''}"`;
-            return sanitizedAnswer
-        })
-        csvRows.push(values.join(","))
+            const answer = response.answers[q.id];
+            let sanitizedAnswer;
+
+            if (answer === null || answer === undefined) {
+              sanitizedAnswer = '""'; // Empty quoted string for null/undefined
+            } else if (Array.isArray(answer)) {
+              // For checkbox answers, join with a semicolon and quote the result
+              sanitizedAnswer = `"${answer.join('; ').replace(/"/g, '""')}"`;
+            } else {
+              // For all other types, convert to string and quote
+              sanitizedAnswer = `"${String(answer).replace(/"/g, '""')}"`;
+            }
+            return sanitizedAnswer;
+        });
+        csvRows.push(values.join(","));
     }
 
-    return csvRows.join("\n")
+    return csvRows.join("\n");
 }
 
 
@@ -65,23 +73,22 @@ export default function ResultsPage() {
   }, [])
 
   const handleDownloadRequest = React.useCallback((form: Form) => {
-    // 1. Load full form data from localStorage
     const formString = localStorage.getItem(`form-data-${form.id}`);
     if (!formString) {
         toast({
             variant: "destructive",
             title: "Error",
-            description: "No se pudieron cargar los datos del formulario.",
+            description: "No se pudieron cargar los datos del formulario para la exportación.",
         });
         return;
     }
-    const fullForm = JSON.parse(formString);
-    const questions = fullForm.questions as Question[];
     
-    // For now, responses still come from mock data.
-    const responses = mockResponses[form.id as keyof typeof mockResponses]
+    const fullForm = JSON.parse(formString);
+    const questions = fullForm.questions as Question[] || [];
+    
+    const responses = mockResponses[form.id as keyof typeof mockResponses];
 
-    if (!questions || !responses || !responses.individual.length) {
+    if (!responses || !responses.individual || responses.individual.length === 0) {
         toast({
             variant: "destructive",
             title: "Sin datos",
@@ -91,7 +98,16 @@ export default function ResultsPage() {
     }
 
     const csvData = convertToCSV(questions, responses.individual);
-    const blob = new Blob([`\uFEFF${csvData}`], { type: 'text/csv;charset=utf-8;' }); // Add BOM for Excel
+    if (!csvData) {
+         toast({
+            variant: "destructive",
+            title: "Error de exportación",
+            description: "No se pudo generar el archivo CSV. Verifique que el formulario tenga preguntas.",
+        });
+        return;
+    }
+
+    const blob = new Blob([`\uFEFF${csvData}`], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement("a");
     const url = URL.createObjectURL(blob);
     link.setAttribute("href", url);
