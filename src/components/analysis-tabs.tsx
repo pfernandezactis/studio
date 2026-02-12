@@ -92,16 +92,14 @@ export default function AnalysisTabs({
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>ID Respuesta</TableHead>
                     {questions.map(q => <TableHead key={q.id}>{q.label}</TableHead>)}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {responses?.individual.map((response) => (
                     <TableRow key={response.id}>
-                      <TableCell className="font-mono text-xs">{response.id}</TableCell>
                       {questions.map(q => (
-                        <TableCell key={q.id}>{response.answers[q.id]?.toString() || "-"}</TableCell>
+                        <TableCell key={q.id}>{Array.isArray(response.answers[q.id]) ? response.answers[q.id].join(', ') : response.answers[q.id]?.toString() || "-"}</TableCell>
                       ))}
                     </TableRow>
                   ))}
