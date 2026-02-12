@@ -115,7 +115,7 @@ const FormCard = React.memo(({ form, onDeleteRequest, onDownloadRequest }: FormC
               ) : (
                 <>
                   <DropdownMenuItem asChild>
-                    <Link href={`/forms/${form.id}/analysis?from=dashboard`}><BarChart3 className="mr-2 h-4 w-4" /> Analizar</Link>
+                    <Link href={`/forms/${form.id}/analysis?from=dashboard`}><BarChart3 className="mr-2 h-4 w-4" /> Resultados</Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={handleShareClick} onSelect={(e) => e.preventDefault()}>
                     <Share2 className="mr-2 h-4 w-4" /> Compartir
