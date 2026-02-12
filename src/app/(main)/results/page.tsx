@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import PageHeader from "@/components/page-header"
-import { type Form, mockFormDetails, mockResponses, Question } from "@/lib/mock-data"
+import { type Form, mockResponses, Question } from "@/lib/mock-data"
 import FormCard from "@/components/form-card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Card, CardHeader, CardContent, CardFooter } from "@/components/ui/card"
@@ -30,23 +30,20 @@ function FormCardSkeleton() {
 function convertToCSV(questions: Question[], responses: any[]) {
     if (!questions.length || !responses.length) return ""
 
-    const headers = ["ID de Respuesta", ...questions.map(q => q.label)]
+    const headers = questions.map(q => q.label)
     const csvRows = [headers.join(",")]
 
     for (const response of responses) {
-        const values = [
-            response.id,
-            ...questions.map(q => {
-                const answer = response.answers[q.id]
-                // Sanitize answer for CSV: quote strings, handle arrays and empty values
-                const sanitizedAnswer = typeof answer === 'string'
-                  ? `"${answer.replace(/"/g, '""')}"`
-                  : Array.isArray(answer) 
-                    ? `"${answer.join(";").replace(/"/g, '""')}"`
-                    : `"${answer || ''}"`;
-                return sanitizedAnswer
-            })
-        ]
+        const values = questions.map(q => {
+            const answer = response.answers[q.id]
+            // Sanitize answer for CSV: quote strings, handle arrays and empty values
+            const sanitizedAnswer = typeof answer === 'string'
+              ? `"${answer.replace(/"/g, '""')}"`
+              : Array.isArray(answer) 
+                ? `"${answer.join(";").replace(/"/g, '""')}"`
+                : `"${answer || ''}"`;
+            return sanitizedAnswer
+        })
         csvRows.push(values.join(","))
     }
 
@@ -68,7 +65,20 @@ export default function ResultsPage() {
   }, [])
 
   const handleDownloadRequest = React.useCallback((form: Form) => {
-    const questions = mockFormDetails[form.id as keyof typeof mockFormDetails]
+    // 1. Load full form data from localStorage
+    const formString = localStorage.getItem(`form-data-${form.id}`);
+    if (!formString) {
+        toast({
+            variant: "destructive",
+            title: "Error",
+            description: "No se pudieron cargar los datos del formulario.",
+        });
+        return;
+    }
+    const fullForm = JSON.parse(formString);
+    const questions = fullForm.questions as Question[];
+    
+    // For now, responses still come from mock data.
     const responses = mockResponses[form.id as keyof typeof mockResponses]
 
     if (!questions || !responses || !responses.individual.length) {
