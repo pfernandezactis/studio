@@ -16,7 +16,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { mockResponses, type Form, type Question } from "@/lib/mock-data"
+import { mockResponses, type Form, type Question, type IndividualResponse } from "@/lib/mock-data"
 import AnalysisTabs from "@/components/analysis-tabs"
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
@@ -61,6 +61,58 @@ function convertToCSV(questions: Question[], responses: any[]): string {
     return [headerRow, ...dataRows].join('\n');
 }
 
+function generateSummary(questions: Question[], individualResponses: IndividualResponse[]): { [questionId: string]: { [option: string]: number } } {
+    const summaryData: { [questionId: string]: { [option: string]: number } } = {};
+
+    if (!questions || !individualResponses || individualResponses.length === 0) {
+        return summaryData;
+    }
+
+    const chartableQuestions = questions.filter(q =>
+        q.type === 'multiple-choice' ||
+        q.type === 'select' ||
+        q.type === 'rating' ||
+        q.type === 'likert-scale'
+    );
+
+    for (const question of chartableQuestions) {
+        summaryData[question.id] = {};
+
+        if (question.options) {
+             question.options.forEach(opt => summaryData[question.id][opt] = 0);
+        } else if (question.type === 'rating') {
+            for (let i = 1; i <= 5; i++) {
+                summaryData[question.id][`${i} Estrella${i > 1 ? 's' : ''}`] = 0;
+            }
+        }
+
+        for (const response of individualResponses) {
+            const answer = response.answers[question.id];
+
+            if (answer === undefined || answer === null || answer === '') continue;
+
+            if (question.type === 'rating') {
+                const key = `${answer} Estrella${answer > 1 ? 's' : ''}`;
+                if (summaryData[question.id].hasOwnProperty(key)) {
+                  summaryData[question.id][key]++;
+                }
+            } else if (Array.isArray(answer)) {
+                 answer.forEach(ans => {
+                    if (summaryData[question.id].hasOwnProperty(ans)) {
+                       summaryData[question.id][ans]++;
+                    }
+                })
+            } else {
+                 if (summaryData[question.id].hasOwnProperty(String(answer))) {
+                    summaryData[question.id][String(answer)]++;
+                 }
+            }
+        }
+    }
+    return summaryData;
+}
+
+
 function AnalysisPageSkeleton() {
     return (
     <div className="space-y-6">
@@ -87,6 +139,7 @@ function AnalysisPageSkeleton() {
 
 export default function AnalysisPage({ params }: { params: { id: string } }) {
   const [form, setForm] = React.useState<(Form & { questions: Question[] }) | null>(null)
+  const [responses, setResponses] = React.useState<{ summary: any; individual: any[] } | undefined>(undefined);
   const searchParams = useSearchParams();
   const { toast } = useToast();
   
@@ -103,8 +156,20 @@ export default function AnalysisPage({ params }: { params: { id: string } }) {
     }
   }, [params.id]);
 
-  // Responses are only available for mock forms for now
-  const responses = mockResponses[params.id as keyof typeof mockResponses]
+  React.useEffect(() => {
+    if (form && form.questions) {
+      const individualResponses = mockResponses[form.id as keyof typeof mockResponses]?.individual || [];
+      const summary = generateSummary(form.questions, individualResponses);
+      setResponses({
+        summary,
+        individual: individualResponses
+      });
+    } else if (params.id) {
+      // Fallback for mock forms before form is loaded, or if form has no questions
+      const mockFullResponses = mockResponses[params.id as keyof typeof mockResponses];
+      setResponses(mockFullResponses);
+    }
+  }, [form, params.id]);
 
   const handleDownload = React.useCallback(() => {
     if (!form || !responses || !responses.individual || responses.individual.length === 0) {
@@ -137,7 +202,7 @@ export default function AnalysisPage({ params }: { params: { id: string } }) {
     document.body.removeChild(link);
   }, [form, responses, toast]);
 
-  if (!form) {
+  if (!form || !responses) {
     return <AnalysisPageSkeleton />;
   }
 
@@ -155,7 +220,7 @@ export default function AnalysisPage({ params }: { params: { id: string } }) {
             </BreadcrumbItem>
           </BreadcrumbList>
         </Breadcrumb>
-        <Button onClick={handleDownload} disabled={!responses || responses.individual.length === 0}>
+        <Button onClick={handleDownload} disabled={!responses || !responses.individual.length === 0}>
             <Download className="mr-2 h-4 w-4" />
             Descargar (CSV)
         </Button>

@@ -110,7 +110,7 @@ export const mockFormDetails: { [key: string]: Question[] } = {
   ],
 };
 
-type IndividualResponse = {
+export type IndividualResponse = {
     id: string;
     answers: { [questionId: string]: any };
 }

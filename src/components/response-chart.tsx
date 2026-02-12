@@ -32,7 +32,7 @@ export default function ResponseChart({ data }: ResponseChartProps) {
           tickLine={false}
           axisLine={false}
           tickMargin={10}
-          width={120}
+          width={200}
         />
         <XAxis dataKey="value" type="number" hide />
         <Tooltip cursor={false} content={<ChartTooltipContent />} />
