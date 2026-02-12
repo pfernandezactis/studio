@@ -54,35 +54,37 @@ export default function DashboardPage() {
     setIsLoading(false)
   }, [])
 
+  // This effect ensures that the formToDelete state is cleared after the
+  // dialog has had time to animate closed, preventing content flicker.
   React.useEffect(() => {
     if (!isDeleteDialogOpen) {
       const timer = setTimeout(() => {
         setFormToDelete(null)
-      }, 300)
+      }, 300) // A delay slightly longer than the dialog's close animation.
       return () => clearTimeout(timer)
     }
   }, [isDeleteDialogOpen])
 
-
-  const handleInitiateDelete = (form: Form) => {
+  // Memoize this handler with useCallback to improve performance. This prevents
+  // FormCard components from re-rendering unnecessarily, fixing the UI lag.
+  const handleInitiateDelete = React.useCallback((form: Form) => {
     setFormToDelete(form)
     setIsDeleteDialogOpen(true)
-  }
+  }, [])
 
+  // This function is called when the user confirms the deletion.
   const handleDeleteForm = () => {
     if (!formToDelete) return
     
-    const idToDelete = formToDelete.id
-
-    localStorage.removeItem(`form-data-${idToDelete}`)
+    // 1. Delete the data from persistent storage.
+    localStorage.removeItem(`form-data-${formToDelete.id}`)
     
-    setIsDeleteDialogOpen(false)
-
-    setTimeout(() => {
-      setForms((prevForms) =>
-        prevForms.filter((form) => form.id !== idToDelete)
-      )
-    }, 300)
+    // 2. Update the local UI state to remove the card immediately.
+    setForms((prevForms) =>
+      prevForms.filter((form) => form.id !== formToDelete.id)
+    )
+    // The dialog will close automatically because AlertDialogAction triggers onOpenChange(false).
+    // The UI freeze is prevented by the `onCloseAutoFocus` prop on AlertDialogContent.
   }
 
   const handleCreateForm = () => {
@@ -118,6 +120,11 @@ export default function DashboardPage() {
         open={isDeleteDialogOpen}
         onOpenChange={setIsDeleteDialogOpen}
       >
+        {/*
+          This is the critical fix for the UI freeze. It prevents the dialog
+          from trying to return focus to an element that may have been unmounted
+          (the delete button on the card), which would crash the browser's focus manager.
+        */}
         <AlertDialogContent onCloseAutoFocus={(e) => e.preventDefault()}>
           <AlertDialogHeader>
             <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>

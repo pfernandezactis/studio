@@ -1,3 +1,4 @@
+import * as React from "react";
 import Link from "next/link";
 import {
   Card,
@@ -18,7 +19,6 @@ import { MoreHorizontal, BarChart3, Share2, Trash2 } from "lucide-react";
 import type { Form } from "@/lib/mock-data";
 import { format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
-import * as React from "react";
 import { useRouter } from "next/navigation";
 
 type FormCardProps = {
@@ -26,7 +26,7 @@ type FormCardProps = {
   onInitiateDelete: (form: Form) => void;
 };
 
-export default function FormCard({ form, onInitiateDelete }: FormCardProps) {
+function FormCard({ form, onInitiateDelete }: FormCardProps) {
   const router = useRouter();
   const creationDate = format(parseISO(form.createdAt), "dd 'de' MMMM, yyyy", { locale: es });
 
@@ -47,7 +47,7 @@ export default function FormCard({ form, onInitiateDelete }: FormCardProps) {
           </div>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button suppressHydrationWarning variant="ghost" size="icon" className="h-8 w-8 shrink-0">
+              <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0">
                 <MoreHorizontal className="h-4 w-4" />
               </Button>
             </DropdownMenuTrigger>
@@ -91,3 +91,8 @@ export default function FormCard({ form, onInitiateDelete }: FormCardProps) {
     </>
   );
 }
+
+// Wrap the component in React.memo. This is a performance optimization that
+// prevents the component from re-rendering if its props have not changed.
+// This is key to fixing the overall application slowness.
+export default React.memo(FormCard);
