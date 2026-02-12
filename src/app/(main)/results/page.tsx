@@ -1,0 +1,122 @@
+"use client"
+
+import * as React from "react"
+import PageHeader from "@/components/page-header"
+import { type Form, mockFormDetails, mockResponses, Question } from "@/lib/mock-data"
+import FormCard from "@/components/form-card"
+import { Skeleton } from "@/components/ui/skeleton"
+import { Card, CardHeader, CardContent, CardFooter } from "@/components/ui/card"
+import { initializeFormData, loadFormsFromStorage } from "@/lib/data-manager"
+import { useToast } from "@/hooks/use-toast"
+
+function FormCardSkeleton() {
+  return (
+    <Card>
+      <CardHeader className="flex flex-row items-start justify-between gap-4">
+        <Skeleton className="h-5 w-3/4" />
+        <Skeleton className="h-8 w-8" />
+      </CardHeader>
+      <CardContent className="flex-grow space-y-2">
+        <Skeleton className="h-4 w-1/2" />
+        <Skeleton className="h-4 w-2/3" />
+      </CardContent>
+      <CardFooter>
+        <Skeleton className="h-6 w-20 rounded-full" />
+      </CardFooter>
+    </Card>
+  )
+}
+
+function convertToCSV(questions: Question[], responses: any[]) {
+    if (!questions.length || !responses.length) return ""
+
+    const headers = ["responseId", ...questions.map(q => q.label)]
+    const csvRows = [headers.join(",")]
+
+    for (const response of responses) {
+        const values = [
+            response.id,
+            ...questions.map(q => {
+                const answer = response.answers[q.id]
+                // Sanitize answer for CSV: quote strings, handle arrays and empty values
+                const sanitizedAnswer = typeof answer === 'string'
+                  ? `"${answer.replace(/"/g, '""')}"`
+                  : Array.isArray(answer) 
+                    ? `"${answer.join(";").replace(/"/g, '""')}"`
+                    : `"${answer || ''}"`;
+                return sanitizedAnswer
+            })
+        ]
+        csvRows.push(values.join(","))
+    }
+
+    return csvRows.join("\n")
+}
+
+
+export default function ResultsPage() {
+  const [forms, setForms] = React.useState<Form[]>([])
+  const [isLoading, setIsLoading] = React.useState(true)
+  const { toast } = useToast();
+
+  React.useEffect(() => {
+    initializeFormData()
+    const allForms = loadFormsFromStorage()
+    const filteredForms = allForms.filter(f => f.status === 'published' && f.responseCount > 0);
+    setForms(filteredForms)
+    setIsLoading(false)
+  }, [])
+
+  const handleDownloadRequest = React.useCallback((form: Form) => {
+    const questions = mockFormDetails[form.id as keyof typeof mockFormDetails]
+    const responses = mockResponses[form.id as keyof typeof mockResponses]
+
+    if (!questions || !responses || !responses.individual.length) {
+        toast({
+            variant: "destructive",
+            title: "Sin datos",
+            description: "No hay resultados para descargar para este formulario.",
+        });
+        return;
+    }
+
+    const csvData = convertToCSV(questions, responses.individual);
+    const blob = new Blob([`\uFEFF${csvData}`], { type: 'text/csv;charset=utf-8;' }); // Add BOM for Excel
+    const link = document.createElement("a");
+    const url = URL.createObjectURL(blob);
+    link.setAttribute("href", url);
+    link.setAttribute("download", `resultados-${form.title.replace(/\s+/g, '_').toLowerCase()}.csv`);
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  }, [toast])
+  
+  const handleDeleteRequest = () => {
+    toast({
+        title: "Acción no disponible",
+        description: "La eliminación de formularios se realiza desde el 'Panel de Control'.",
+    })
+  };
+
+  return (
+    <>
+      <PageHeader title="Resultados y Análisis" />
+
+      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        {isLoading
+          ? Array.from({ length: 4 }).map((_, index) => (
+              <FormCardSkeleton key={index} />
+            ))
+          : forms.map((form) => (
+              <FormCard
+                key={form.id}
+                form={form}
+                onDeleteRequest={handleDeleteRequest}
+                onDownloadRequest={handleDownloadRequest}
+              />
+            ))}
+      </div>
+    </>
+  )
+}

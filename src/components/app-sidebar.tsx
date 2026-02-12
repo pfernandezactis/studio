@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation"
 import {
   LayoutGrid,
   Settings,
+  BarChart3,
   ChevronDown,
 } from "lucide-react"
 
@@ -57,6 +58,18 @@ export default function AppSidebar() {
               <Link href="/dashboard">
                 <LayoutGrid />
                 <span>Panel de Control</span>
+              </Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+          <SidebarMenuItem>
+            <SidebarMenuButton
+              asChild
+              isActive={isActive("/results")}
+              tooltip={{ children: "Resultados" }}
+            >
+              <Link href="/results">
+                <BarChart3 />
+                <span>Resultados</span>
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>

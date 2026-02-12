@@ -16,31 +16,44 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { MoreHorizontal, BarChart3, Share2, Trash2 } from "lucide-react";
+import { MoreHorizontal, BarChart3, Share2, Trash2, Download, Pencil } from "lucide-react";
 import type { Form } from "@/lib/mock-data";
 import { format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 
 type FormCardProps = {
   form: Form;
   onDeleteRequest: (form: Form) => void;
+  onDownloadRequest?: (form: Form) => void;
 };
 
-const FormCard = React.memo(({ form, onDeleteRequest }: FormCardProps) => {
+const FormCard = React.memo(({ form, onDeleteRequest, onDownloadRequest }: FormCardProps) => {
   const router = useRouter();
+  const pathname = usePathname();
   const creationDate = format(parseISO(form.createdAt), "dd 'de' MMMM, yyyy", { locale: es });
+
+  const isResultsPage = pathname === '/results';
 
   const handleCardClick = (e: React.MouseEvent<HTMLDivElement>) => {
     if ((e.target as HTMLElement).closest('a, button, [role="menuitem"]')) {
         return;
     }
-    router.push(`/forms/${form.id}/edit`);
+    
+    const targetUrl = isResultsPage ? `/forms/${form.id}/analysis` : `/forms/${form.id}/edit`;
+    router.push(targetUrl);
   };
 
   const handleDelete = (e: React.MouseEvent) => {
     e.preventDefault();
     onDeleteRequest(form);
+  };
+
+  const handleDownload = (e: React.MouseEvent) => {
+    e.preventDefault();
+    if (onDownloadRequest) {
+      onDownloadRequest(form);
+    }
   };
 
   return (
@@ -56,17 +69,33 @@ const FormCard = React.memo(({ form, onDeleteRequest }: FormCardProps) => {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem asChild>
+             {isResultsPage ? (
+              <DropdownMenuItem asChild>
+                <Link href={`/forms/${form.id}/edit`}><Pencil className="mr-2 h-4 w-4" /> Editar</Link>
+              </DropdownMenuItem>
+            ) : (
+              <DropdownMenuItem asChild>
                 <Link href={`/forms/${form.id}/analysis`}><BarChart3 className="mr-2 h-4 w-4" /> Analizar</Link>
-            </DropdownMenuItem>
+              </DropdownMenuItem>
+            )}
+
+            {isResultsPage && onDownloadRequest && (
+              <DropdownMenuItem onClick={handleDownload} onSelect={(e) => e.preventDefault()}>
+                <Download className="mr-2 h-4 w-4" /> Descargar (CSV)
+              </DropdownMenuItem>
+            )}
+
             <DropdownMenuItem><Share2 className="mr-2 h-4 w-4" /> Compartir</DropdownMenuItem>
-            <DropdownMenuItem 
-              className="text-destructive focus:text-destructive-foreground focus:bg-destructive"
-              onSelect={(e) => e.preventDefault()}
-              onClick={handleDelete}
-            >
-              <Trash2 className="mr-2 h-4 w-4" /> Eliminar
-            </DropdownMenuItem>
+            
+            {!isResultsPage && (
+              <DropdownMenuItem 
+                className="text-destructive focus:text-destructive-foreground focus:bg-destructive"
+                onSelect={(e) => e.preventDefault()}
+                onClick={handleDelete}
+              >
+                <Trash2 className="mr-2 h-4 w-4" /> Eliminar
+              </DropdownMenuItem>
+            )}
           </DropdownMenuContent>
         </DropdownMenu>
       </CardHeader>
