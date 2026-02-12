@@ -1,4 +1,3 @@
-
 "use client"
 
 import * as React from "react"
@@ -46,7 +45,7 @@ export default function DashboardPage() {
   const [isLoading, setIsLoading] = React.useState(true)
 
   const [formToDelete, setFormToDelete] = React.useState<Form | null>(null)
-  const [dialogOpen, setDialogOpen] = React.useState(false)
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false)
 
   React.useEffect(() => {
     initializeFormData()
@@ -57,20 +56,20 @@ export default function DashboardPage() {
 
   const handleDeleteRequest = React.useCallback((form: Form) => {
     setFormToDelete(form)
-    setDialogOpen(true)
+    setIsDeleteDialogOpen(true)
   }, [])
 
   const handleConfirmDelete = React.useCallback(() => {
-    if (formToDelete) {
-      localStorage.removeItem(`form-data-${formToDelete.id}`)
-      setForms((prev) => prev.filter((f) => f.id !== formToDelete.id))
-      setFormToDelete(null) // Limpia el estado después de eliminar
-    }
-    setDialogOpen(false) // Cierra el diálogo
+    if (!formToDelete) return;
+    
+    localStorage.removeItem(`form-data-${formToDelete.id}`)
+    setForms((prev) => prev.filter((f) => f.id !== formToDelete.id))
+    setFormToDelete(null)
+    setIsDeleteDialogOpen(false)
   }, [formToDelete])
 
   const handleCancelDelete = React.useCallback(() => {
-    setDialogOpen(false)
+    setIsDeleteDialogOpen(false)
     setFormToDelete(null)
   }, [])
 
@@ -102,13 +101,13 @@ export default function DashboardPage() {
             ))}
       </div>
 
-      <AlertDialog open={dialogOpen} onOpenChange={setDialogOpen}>
+      <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
         <AlertDialogContent onCloseAutoFocus={(e) => e.preventDefault()}>
           <AlertDialogHeader>
             <AlertDialogTitle>¿Eliminar formulario?</AlertDialogTitle>
             <AlertDialogDescription>
-              Esta acción no se puede deshacer. El formulario{" "}
-              <strong>"{formToDelete?.title}"</strong> será eliminado permanentemente.
+              Esta acción es definitiva y no se puede deshacer. Se eliminará el formulario <strong>"{formToDelete?.title}"</strong> y todos sus resultados.
+              Si no estás seguro, puedes pausar el formulario en su lugar.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
