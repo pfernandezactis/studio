@@ -16,7 +16,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { type Form, type Question, type IndividualResponse } from "@/lib/mock-data"
+import { type Form, type Question, type IndividualResponse, mockResponses } from "@/lib/mock-data"
 import AnalysisTabs from "@/components/analysis-tabs"
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
@@ -159,10 +159,8 @@ export default function AnalysisPage() {
 
   React.useEffect(() => {
     if (form && form.questions) {
-      const formString = localStorage.getItem(`form-data-${form.id}`);
-      if (!formString) return;
-      const fullForm = JSON.parse(formString);
-      const individualResponses = fullForm.mockResponses?.individual || [];
+      const formResponses = mockResponses[form.id as keyof typeof mockResponses];
+      const individualResponses = formResponses?.individual || [];
       const summary = generateSummary(form.questions, individualResponses);
       setResponses({
         summary,
