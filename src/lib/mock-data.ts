@@ -127,7 +127,7 @@ type FormResponses = {
 export const mockResponses: { [formId: string]: FormResponses } = {
   "form-1": {
     summary: {
-      "q1-1": { "Muy Satisfecho": 300, "Satisfecho": 500, "Neutral": 254, "Insatisfecho": 150, "Muy Insatisfecho": 50 },
+      "q1-1": { "Muy Satisfecho": 30, "Satisfecho": 50, "Neutral": 25, "Insatisfecho": 15, "Muy Insatisfecho": 5 },
     },
     individual: [
       { id: "resp-1-1", answers: { "q1-1": "Satisfecho", "q1-2": "Mejorar la iluminación en las plazas." } },
@@ -139,7 +139,7 @@ export const mockResponses: { [formId: string]: FormResponses } = {
   },
   "form-2": {
     summary: {
-      "q2-2": { "Cultura": 250, "Deporte": 300, "Medio Ambiente": 150, "Social": 132 },
+      "q2-2": { "Cultura": 25, "Deporte": 30, "Medio Ambiente": 15, "Social": 13 },
     },
     individual: [
         { id: "resp-2-1", answers: { "q2-1": "Reforestación Parque Metropolitano", "q2-2": "Medio Ambiente", "q2-3": "5.000.000", "q2-4": "Proyecto para plantar 1000 árboles nativos." } },
@@ -149,8 +149,8 @@ export const mockResponses: { [formId: string]: FormResponses } = {
   },
   "form-3": {
     summary: {
-      "q3-2": { "Sí": 120, "No": 222 },
-      "q3-3": { "Sí": 98, "No": 244 },
+      "q3-2": { "Sí": 12, "No": 22 },
+      "q3-3": { "Sí": 9, "No": 25 },
     },
     individual: [
         { id: "resp-3-1", answers: { "q3-1": "Juan Pérez", "q3-2": "Sí", "q3-3": "No" } },
@@ -160,8 +160,8 @@ export const mockResponses: { [formId: string]: FormResponses } = {
   },
   "form-5": {
     summary: {
-      "q5-1": { "Alumbrado Público": 25, "Bache": 30, "Acumulación de Basura": 15, "Vereda Rota": 8 },
-      "q5-4": { "1": 5, "2": 15, "3": 30, "4": 20, "5": 8 },
+      "q5-1": { "Alumbrado Público": 2, "Bache": 3, "Acumulación de Basura": 1, "Vereda Rota": 1 },
+      "q5-4": { "1": 0, "2": 0, "3": 1, "4": 1, "5": 0 },
     },
     individual: [
         { id: "resp-5-1", answers: { "q5-1": "Bache", "q5-2": "Av. Principal 123", "q5-3": "Hay un hoyo grande en la calzada, peligroso para vehículos.", "q5-4": 4 } },
@@ -170,7 +170,7 @@ export const mockResponses: { [formId: string]: FormResponses } = {
   },
    "form-6": {
     summary: {
-      "q6-1": { "Pintura al Óleo": 100, "Guitarra Popular": 150, "Teatro Comunitario": 120, "Danza Moderna": 80, "Fotografía Digital": 62 },
+      "q6-1": { "Pintura al Óleo": 10, "Guitarra Popular": 15, "Teatro Comunitario": 12, "Danza Moderna": 8, "Fotografía Digital": 6 },
     },
     individual: [
         { id: "resp-6-1", answers: { "q6-1": "Guitarra Popular", "q6-2": "No", "q6-3": "Siempre quise aprender a tocar." } },

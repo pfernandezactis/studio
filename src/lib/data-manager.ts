@@ -3,28 +3,25 @@ import { mockForms, type Form, mockFormDetails } from "@/lib/mock-data";
 const FORM_IDS_KEY = "form-ids";
 
 /**
- * Ensures mock data is seeded into localStorage using an efficient index.
- * It checks for an index key (`FORM_IDS_KEY`). If not present, it populates
- * localStorage with mock forms and creates the index.
+ * Ensures mock data is seeded into localStorage.
+ * It always overwrites existing mock data to ensure consistency with the
+ * latest code changes during development.
  */
 export function initializeFormData() {
   if (typeof window === 'undefined') return;
 
-  const isSeeded = localStorage.getItem(FORM_IDS_KEY);
-  if (!isSeeded) {
-    const formIds = mockForms.map(form => form.id);
-    
-    mockForms.forEach((form) => {
-      const details = mockFormDetails[form.id as keyof typeof mockFormDetails] ?? [];
-      const dataToStore = {
-        ...form,
-        questions: details,
-      };
-      localStorage.setItem(`form-data-${form.id}`, JSON.stringify(dataToStore));
-    });
-    
-    localStorage.setItem(FORM_IDS_KEY, JSON.stringify(formIds));
-  }
+  const formIds = mockForms.map(form => form.id);
+  
+  mockForms.forEach((form) => {
+    const details = mockFormDetails[form.id as keyof typeof mockFormDetails] ?? [];
+    const dataToStore = {
+      ...form,
+      questions: details,
+    };
+    localStorage.setItem(`form-data-${form.id}`, JSON.stringify(dataToStore));
+  });
+  
+  localStorage.setItem(FORM_IDS_KEY, JSON.stringify(formIds));
 }
 
 /**
