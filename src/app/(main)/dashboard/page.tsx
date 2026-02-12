@@ -1,3 +1,4 @@
+
 "use client"
 
 import * as React from "react"
@@ -41,15 +42,16 @@ export default function DashboardPage() {
     setIsLoading(false)
   }, [])
 
-  const handleDeleteForm = (formToDelete: Form) => {
-    // 1. Perform immediate deletion from storage
+  // La lógica de eliminación es ahora directa e inmediata. No hay diálogos.
+  const handleDeleteForm = React.useCallback((formToDelete: Form) => {
+    // 1. Eliminación inmediata del almacenamiento
     localStorage.removeItem(`form-data-${formToDelete.id}`)
 
-    // 2. Update UI state to remove the card
+    // 2. Actualización de la interfaz para remover la tarjeta
     setForms((prevForms) =>
       prevForms.filter((form) => form.id !== formToDelete.id)
     )
-  }
+  }, [])
 
   const handleCreateForm = () => {
     const newId = `form-${Date.now()}`
