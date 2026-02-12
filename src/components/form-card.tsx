@@ -24,10 +24,10 @@ import { useRouter } from "next/navigation";
 
 type FormCardProps = {
   form: Form;
-  onDelete: (form: Form) => void;
+  onDeleteRequest: (form: Form) => void;
 };
 
-const FormCard = React.memo(({ form, onDelete }: FormCardProps) => {
+const FormCard = React.memo(({ form, onDeleteRequest }: FormCardProps) => {
   const router = useRouter();
   const creationDate = format(parseISO(form.createdAt), "dd 'de' MMMM, yyyy", { locale: es });
 
@@ -39,8 +39,9 @@ const FormCard = React.memo(({ form, onDelete }: FormCardProps) => {
     router.push(`/forms/${form.id}/edit`);
   };
 
-  const handleDropdownSelect = (e: Event) => {
-    e.preventDefault();
+  const handleDeleteClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    onDeleteRequest(form);
   };
 
   return (
@@ -65,10 +66,8 @@ const FormCard = React.memo(({ form, onDelete }: FormCardProps) => {
               <DropdownMenuItem><Share2 className="mr-2 h-4 w-4" /> Compartir</DropdownMenuItem>
               <DropdownMenuItem 
                 className="text-destructive focus:text-destructive-foreground focus:bg-destructive"
-                onSelect={(e) => {
-                  e.preventDefault();
-                  onDelete(form);
-                }}
+                onSelect={(e) => e.preventDefault()} // Prevents dropdown from closing, allowing onClick to fire
+                onClick={handleDeleteClick}
               >
                 <Trash2 className="mr-2 h-4 w-4" /> Eliminar
               </DropdownMenuItem>
