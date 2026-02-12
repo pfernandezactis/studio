@@ -57,10 +57,7 @@ const FormCard = React.memo(({ form, onDeleteRequest }: FormCardProps) => {
             <DropdownMenuItem><Share2 className="mr-2 h-4 w-4" /> Compartir</DropdownMenuItem>
             <DropdownMenuItem 
               className="text-destructive focus:text-destructive-foreground focus:bg-destructive"
-              onSelect={(e) => {
-                e.preventDefault();
-                onDeleteRequest(form);
-              }}
+              onSelect={() => onDeleteRequest(form)}
             >
               <Trash2 className="mr-2 h-4 w-4" /> Eliminar
             </DropdownMenuItem>

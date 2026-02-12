@@ -1,16 +1,6 @@
 "use client"
 
 import * as React from "react"
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import { PlusCircle } from "lucide-react"
 import PageHeader from "@/components/page-header"
@@ -43,9 +33,6 @@ export default function DashboardPage() {
   const router = useRouter()
   const [forms, setForms] = React.useState<Form[]>([])
   const [isLoading, setIsLoading] = React.useState(true)
-  
-  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false)
-  const [formToDelete, setFormToDelete] = React.useState<Form | null>(null)
 
   React.useEffect(() => {
     initializeFormData()
@@ -54,24 +41,14 @@ export default function DashboardPage() {
     setIsLoading(false)
   }, [])
 
-  const handleDeleteRequest = (form: Form) => {
-    setFormToDelete(form)
-    setIsDeleteDialogOpen(true)
-  }
-
-  const handleDeleteConfirm = () => {
-    if (!formToDelete) return
-
-    // 1. Perform action
+  const handleDeleteForm = (formToDelete: Form) => {
+    // 1. Perform immediate deletion from storage
     localStorage.removeItem(`form-data-${formToDelete.id}`)
 
-    // 2. Update UI
+    // 2. Update UI state to remove the card
     setForms((prevForms) =>
       prevForms.filter((form) => form.id !== formToDelete.id)
     )
-    
-    // 3. Reset state (dialog closes via onOpenChange)
-    setFormToDelete(null);
   }
 
   const handleCreateForm = () => {
@@ -96,31 +73,10 @@ export default function DashboardPage() {
               <FormCard
                 key={form.id}
                 form={form}
-                onDeleteRequest={handleDeleteRequest}
+                onDeleteRequest={handleDeleteForm}
               />
             ))}
       </div>
-
-      <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
-        <AlertDialogContent onCloseAutoFocus={(e) => e.preventDefault()}>
-          <AlertDialogHeader>
-            <AlertDialogTitle>¿Estás realmente seguro?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Esta acción es definitiva. Se eliminará el formulario 
-              <span className="font-semibold text-foreground"> &quot;{formToDelete?.title}&quot; </span>
-              junto con todos sus resultados de forma permanente.
-              <br/><br/>
-              Si no estás seguro, puedes simplemente <span className="font-semibold text-foreground">pausar</span> el formulario.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDeleteConfirm} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
-              Eliminar Permanentemente
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </>
   )
 }
