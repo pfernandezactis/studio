@@ -38,7 +38,7 @@ const FormCard = React.memo(({ form, onDeleteRequest }: FormCardProps) => {
     router.push(`/forms/${form.id}/edit`);
   };
 
-  const handleDelete = (e: Event) => {
+  const handleDelete = (e: React.MouseEvent) => {
     e.preventDefault();
     onDeleteRequest(form);
   };
@@ -62,7 +62,8 @@ const FormCard = React.memo(({ form, onDeleteRequest }: FormCardProps) => {
             <DropdownMenuItem><Share2 className="mr-2 h-4 w-4" /> Compartir</DropdownMenuItem>
             <DropdownMenuItem 
               className="text-destructive focus:text-destructive-foreground focus:bg-destructive"
-              onSelect={handleDelete}
+              onSelect={(e) => e.preventDefault()}
+              onClick={handleDelete}
             >
               <Trash2 className="mr-2 h-4 w-4" /> Eliminar
             </DropdownMenuItem>

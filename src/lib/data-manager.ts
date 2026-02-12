@@ -1,17 +1,19 @@
 import { mockForms, type Form, mockFormDetails } from "@/lib/mock-data";
 
-const SEED_KEY = "forms_seeded";
+const FORM_IDS_KEY = "form-ids";
 
 /**
- * Ensures mock data is seeded into localStorage, but only once.
- * It checks for a flag (SEED_KEY), and if it's not present,
- * it populates localStorage with the initial mock forms and sets the flag.
+ * Ensures mock data is seeded into localStorage using an efficient index.
+ * It checks for an index key (`FORM_IDS_KEY`). If not present, it populates
+ * localStorage with mock forms and creates the index.
  */
 export function initializeFormData() {
   if (typeof window === 'undefined') return;
 
-  const isSeeded = localStorage.getItem(SEED_KEY);
+  const isSeeded = localStorage.getItem(FORM_IDS_KEY);
   if (!isSeeded) {
+    const formIds = mockForms.map(form => form.id);
+    
     mockForms.forEach((form) => {
       const details = mockFormDetails[form.id as keyof typeof mockFormDetails] ?? [];
       const dataToStore = {
@@ -20,24 +22,29 @@ export function initializeFormData() {
       };
       localStorage.setItem(`form-data-${form.id}`, JSON.stringify(dataToStore));
     });
-    localStorage.setItem(SEED_KEY, "true");
+    
+    localStorage.setItem(FORM_IDS_KEY, JSON.stringify(formIds));
   }
 }
 
 /**
- * Loads all forms directly from localStorage. This is now the single source of truth
- * for the forms displayed on the dashboard.
+ * Loads all forms efficiently from localStorage using an index.
  * @returns An array of Form objects sorted by creation date.
  */
 export function loadFormsFromStorage(): Form[] {
     if (typeof window === 'undefined') return [];
     
+    const formIdsString = localStorage.getItem(FORM_IDS_KEY);
+    if (!formIdsString) return [];
+
+    const formIds: string[] = JSON.parse(formIdsString);
     const allForms: Form[] = [];
-    for (let i = 0; i < localStorage.length; i++) {
-        const key = localStorage.key(i);
-        if (key?.startsWith("form-data-")) {
+
+    for (const id of formIds) {
+        const formString = localStorage.getItem(`form-data-${id}`);
+        if (formString) {
             try {
-                const savedData = JSON.parse(localStorage.getItem(key)!);
+                const savedData = JSON.parse(formString);
                 // Basic validation to ensure it's a form object
                 if (
                     savedData.id &&
@@ -48,7 +55,7 @@ export function loadFormsFromStorage(): Form[] {
                     allForms.push(savedData);
                 }
             } catch (e) {
-                console.error("Failed to parse form data from localStorage", e);
+                console.error(`Failed to parse form data for id ${id}`, e);
             }
         }
     }

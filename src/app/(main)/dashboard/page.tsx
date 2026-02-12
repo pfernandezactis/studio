@@ -60,10 +60,23 @@ export default function DashboardPage() {
   }, [])
 
   const handleConfirmDelete = React.useCallback(() => {
-    if (!formToDelete) return;
-    
+    if (!formToDelete) return
+
+    // 1. Remove form data from localStorage
     localStorage.removeItem(`form-data-${formToDelete.id}`)
+
+    // 2. Update the form ID index
+    const formIdsString = localStorage.getItem("form-ids")
+    if (formIdsString) {
+      let formIds = JSON.parse(formIdsString)
+      formIds = formIds.filter((id: string) => id !== formToDelete.id)
+      localStorage.setItem("form-ids", JSON.stringify(formIds))
+    }
+
+    // 3. Update UI state
     setForms((prev) => prev.filter((f) => f.id !== formToDelete.id))
+    
+    // 4. Close dialog and reset state
     setFormToDelete(null)
     setIsDeleteDialogOpen(false)
   }, [formToDelete])
@@ -75,6 +88,27 @@ export default function DashboardPage() {
 
   const handleCreateForm = () => {
     const newId = `form-${Date.now()}`
+    const newForm: Form & { questions: any[]; imageUrl: undefined } = {
+      id: newId,
+      title: "Nuevo Formulario",
+      description: "Descripción del formulario (opcional)",
+      createdAt: new Date().toISOString(),
+      responseCount: 0,
+      status: "draft",
+      questions: [],
+      imageUrl: undefined,
+    }
+
+    // 1. Save the new form object
+    localStorage.setItem(`form-data-${newId}`, JSON.stringify(newForm))
+
+    // 2. Update the form ID index
+    const formIdsString = localStorage.getItem("form-ids")
+    const formIds = formIdsString ? JSON.parse(formIdsString) : []
+    formIds.push(newId)
+    localStorage.setItem("form-ids", JSON.stringify(formIds))
+
+    // 3. Navigate to the editor
     router.push(`/forms/${newId}/edit`)
   }
 
