@@ -56,9 +56,10 @@ export default function DashboardPage() {
     setIsLoading(false)
   }, [])
 
-  // This effect ensures that the formToDelete state is cleared only *after*
-  // the dialog closing animation has finished. This prevents the dialog's
-  // content from changing during the animation, which was the root cause of the freeze.
+  // This effect is the key to the fix. It ensures that the `formToDelete` state,
+  // which is used by the dialog's content, is only cleared *after* the dialog's
+  // closing animation has completely finished. This prevents the race condition
+  // that was causing the overlay to get stuck.
   React.useEffect(() => {
     if (!isDeleteDialogOpen) {
       const timer = setTimeout(() => {
@@ -82,12 +83,13 @@ export default function DashboardPage() {
     // 1. Remove the data from persistent storage.
     localStorage.removeItem(`form-data-${idToDelete}`)
     
-    // 2. Immediately start closing the dialog.
+    // 2. Immediately start closing the dialog. This triggers its animation.
     // The `useEffect` above will handle cleaning up `formToDelete` state later.
     setIsDeleteDialogOpen(false)
 
     // 3. Defer the main list update to prevent UI conflicts with the dialog animation.
-    // This removes the card from the DOM *after* the dialog has fully closed.
+    // This removes the card from the DOM *after* the dialog has fully closed,
+    // ensuring a clean and sequential process.
     setTimeout(() => {
       setForms((prevForms) =>
         prevForms.filter((form) => form.id !== idToDelete)
