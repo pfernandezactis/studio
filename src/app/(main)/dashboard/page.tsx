@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { Button } from "@/components/ui/button"
-import { PlusCircle } from "lucide-react"
+import { PlusCircle, Loader2 } from "lucide-react"
 import PageHeader from "@/components/page-header"
 import { type Form } from "@/lib/mock-data"
 import FormCard from "@/components/form-card"
@@ -43,6 +43,7 @@ export default function DashboardPage() {
   const router = useRouter()
   const [forms, setForms] = React.useState<Form[]>([])
   const [isLoading, setIsLoading] = React.useState(true)
+  const [isCreating, setIsCreating] = React.useState(false)
 
   const [formToDelete, setFormToDelete] = React.useState<Form | null>(null)
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false)
@@ -87,37 +88,52 @@ export default function DashboardPage() {
   }, [])
 
   const handleCreateForm = () => {
-    const newId = `form-${Date.now()}`
-    const newForm: Form & { questions: any[]; imageUrl: undefined } = {
-      id: newId,
-      title: "Nuevo Formulario",
-      description: "Descripción del formulario (opcional)",
-      createdAt: new Date().toISOString(),
-      responseCount: 0,
-      status: "draft",
-      questions: [],
-      imageUrl: undefined,
-    }
+    setIsCreating(true)
 
-    // 1. Save the new form object
-    localStorage.setItem(`form-data-${newId}`, JSON.stringify(newForm))
+    // This ensures the UI updates to show the loading state before the main thread
+    // is blocked by localStorage writes and navigation prep.
+    setTimeout(() => {
+      const newId = `form-${Date.now()}`
+      const newForm: Form & { questions: any[]; imageUrl: undefined } = {
+        id: newId,
+        title: "Nuevo Formulario",
+        description: "Descripción del formulario (opcional)",
+        createdAt: new Date().toISOString(),
+        responseCount: 0,
+        status: "draft",
+        questions: [],
+        imageUrl: undefined,
+      }
 
-    // 2. Update the form ID index
-    const formIdsString = localStorage.getItem("form-ids")
-    const formIds = formIdsString ? JSON.parse(formIdsString) : []
-    formIds.push(newId)
-    localStorage.setItem("form-ids", JSON.stringify(formIds))
+      // 1. Save the new form object
+      localStorage.setItem(`form-data-${newId}`, JSON.stringify(newForm))
 
-    // 3. Navigate to the editor
-    router.push(`/forms/${newId}/edit`)
+      // 2. Update the form ID index
+      const formIdsString = localStorage.getItem("form-ids")
+      const formIds = formIdsString ? JSON.parse(formIdsString) : []
+      formIds.push(newId)
+      localStorage.setItem("form-ids", JSON.stringify(formIds))
+
+      // 3. Navigate to the editor
+      router.push(`/forms/${newId}/edit`)
+    }, 50) // A small delay is sufficient for the UI to repaint.
   }
 
   return (
     <>
       <PageHeader title="Mis Formularios">
-        <Button onClick={handleCreateForm}>
-          <PlusCircle className="mr-2 h-4 w-4" />
-          Crear Formulario
+        <Button onClick={handleCreateForm} disabled={isCreating}>
+          {isCreating ? (
+            <>
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              Creando...
+            </>
+          ) : (
+            <>
+              <PlusCircle className="mr-2 h-4 w-4" />
+              Crear Formulario
+            </>
+          )}
         </Button>
       </PageHeader>
 
