@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react"
-import { useSearchParams } from "next/navigation"
+import { useSearchParams, useParams } from "next/navigation"
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -16,7 +16,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { mockResponses, type Form, type Question, type IndividualResponse } from "@/lib/mock-data"
+import { type Form, type Question, type IndividualResponse } from "@/lib/mock-data"
 import AnalysisTabs from "@/components/analysis-tabs"
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
@@ -137,7 +137,8 @@ function AnalysisPageSkeleton() {
 }
 
 
-export default function AnalysisPage({ params }: { params: { id: string } }) {
+export default function AnalysisPage() {
+  const params = useParams<{ id: string }>();
   const [form, setForm] = React.useState<(Form & { questions: Question[] }) | null>(null)
   const [responses, setResponses] = React.useState<{ summary: any; individual: any[] } | undefined>(undefined);
   const searchParams = useSearchParams();
@@ -158,18 +159,17 @@ export default function AnalysisPage({ params }: { params: { id: string } }) {
 
   React.useEffect(() => {
     if (form && form.questions) {
-      const individualResponses = mockResponses[form.id as keyof typeof mockResponses]?.individual || [];
+      const formString = localStorage.getItem(`form-data-${form.id}`);
+      if (!formString) return;
+      const fullForm = JSON.parse(formString);
+      const individualResponses = fullForm.mockResponses?.individual || [];
       const summary = generateSummary(form.questions, individualResponses);
       setResponses({
         summary,
         individual: individualResponses
       });
-    } else if (params.id) {
-      // Fallback for mock forms before form is loaded, or if form has no questions
-      const mockFullResponses = mockResponses[params.id as keyof typeof mockResponses];
-      setResponses(mockFullResponses);
     }
-  }, [form, params.id]);
+  }, [form]);
 
   const handleDownload = React.useCallback(() => {
     if (!form || !responses || !responses.individual || responses.individual.length === 0) {
@@ -220,7 +220,7 @@ export default function AnalysisPage({ params }: { params: { id: string } }) {
             </BreadcrumbItem>
           </BreadcrumbList>
         </Breadcrumb>
-        <Button onClick={handleDownload} disabled={!responses || !responses.individual.length === 0}>
+        <Button onClick={handleDownload} disabled={!responses || !responses.individual.length}>
             <Download className="mr-2 h-4 w-4" />
             Descargar (CSV)
         </Button>
