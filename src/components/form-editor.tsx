@@ -436,7 +436,7 @@ const AddQuestionPopoverContent = ({ onSelect, onOpenChange }: { onSelect: (type
     )
 }
 
-const EmptyFormCanvas = ({ onDrop, onAddQuestion }: { onDrop: any, onAddQuestion: (type: Question['type']) => void }) => {
+const EmptyFormCanvas = ({ onAddQuestion }: { onAddQuestion: (type: Question['type']) => void }) => {
   const { setNodeRef, isOver } = useDroppable({ id: 'form-canvas-droppable-empty' });
   const [popoverOpen, setPopoverOpen] = React.useState(false);
 
@@ -857,7 +857,7 @@ export default function FormEditor() {
         onDragCancel={handleDragCancel}
       >
         <div className="grid md:grid-cols-[280px_1fr] gap-8 flex-1">
-          <Card>
+          <Card className="hidden md:block">
             <CardContent className="pt-6">
               <div className="text-sm font-semibold mb-4">Controles de Campos</div>
               <p className="text-xs text-muted-foreground mb-4">
@@ -967,7 +967,7 @@ export default function FormEditor() {
                                 />
                               ))
                             ) : (
-                              <EmptyFormCanvas onDrop={handleDragEnd} onAddQuestion={handleAddQuestion} />
+                              <EmptyFormCanvas onAddQuestion={handleAddQuestion} />
                             )}
                           </div>
                         </SortableContext>
