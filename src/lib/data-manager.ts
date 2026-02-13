@@ -68,7 +68,10 @@ export function loadFormsFromStorage(): Form[] {
                     savedData.createdAt &&
                     savedData.status
                 ) {
-                    allForms.push(savedData);
+                    // For list views, we don't need the full question data.
+                    // Strip it out to improve performance and reduce memory usage.
+                    const { questions, ...formMetaData } = savedData;
+                    allForms.push(formMetaData);
                 }
             } catch (e) {
                 console.error(`Failed to parse form data for id ${id}`, e);
@@ -78,3 +81,5 @@ export function loadFormsFromStorage(): Form[] {
     // Sort forms by creation date, newest first.
     return allForms.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 }
+
+    

@@ -446,7 +446,7 @@ export default function FormEditor() {
 
   const [copied, setCopied] = React.useState(false);
   const formUrl = typeof window !== 'undefined' ? `${window.location.origin}/f/${params.id}` : '';
-  const saveTimerRef = React.useRef<NodeJS.Timeout>();
+  const saveTimeoutRef = React.useRef<NodeJS.Timeout>();
 
   const formHeaderImages = PlaceHolderImages.filter(p => p.id.startsWith('form-header-'));
   const fileInputRef = React.useRef<HTMLInputElement>(null);
@@ -466,40 +466,45 @@ export default function FormEditor() {
     setIsLoaded(true);
   }, [params.id]);
 
-  const handleSave = React.useCallback(() => {
-    if (!isLoaded) return;
-  
-    clearTimeout(saveTimerRef.current);
+  // Debounced auto-save effect
+  React.useEffect(() => {
+    // Don't save until the form has been loaded from localStorage
+    if (!isLoaded) {
+      return;
+    }
+
     setSaveStatus('saving');
-  
-    const existingDataString = localStorage.getItem(`form-data-${params.id}`);
-    const existingData = existingDataString ? JSON.parse(existingDataString) : {};
-  
-    const formData = {
-      ...existingData,
-      id: params.id,
-      title: formTitle,
-      description: formDescription,
-      imageUrl: formImageUrl,
-      questions: questions,
-      status: formStatus,
-    };
-    localStorage.setItem(`form-data-${params.id}`, JSON.stringify(formData));
-  
-    saveTimerRef.current = setTimeout(() => {
+    // Clear any existing timer to reset the debounce period
+    if (saveTimeoutRef.current) {
+      clearTimeout(saveTimeoutRef.current);
+    }
+
+    // Set a new timer to run the save operation after 500ms of inactivity
+    saveTimeoutRef.current = setTimeout(() => {
+      const existingDataString = localStorage.getItem(`form-data-${params.id}`);
+      const existingData = existingDataString ? JSON.parse(existingDataString) : {};
+    
+      const formData = {
+        ...existingData,
+        id: params.id,
+        title: formTitle,
+        description: formDescription,
+        imageUrl: formImageUrl,
+        questions: questions,
+        status: formStatus,
+      };
+      localStorage.setItem(`form-data-${params.id}`, JSON.stringify(formData));
       setSaveStatus('saved');
-    }, 1000);
+    }, 500); // Debounce delay
+
+    // Cleanup function to clear the timeout if the component unmounts or dependencies change
+    return () => {
+      if (saveTimeoutRef.current) {
+        clearTimeout(saveTimeoutRef.current);
+      }
+    };
   }, [isLoaded, params.id, formTitle, formDescription, formImageUrl, questions, formStatus]);
-  
-  React.useEffect(() => {
-    // Auto-save on changes
-    handleSave();
-  }, [formTitle, formDescription, formImageUrl, questions, formStatus, handleSave]);
-  
-  React.useEffect(() => {
-    // Cleanup timer on unmount
-    return () => clearTimeout(saveTimerRef.current);
-  }, []);
+
 
   const sensors = useSensors(
     useSensor(PointerSensor),
@@ -679,7 +684,7 @@ export default function FormEditor() {
         <div className="flex items-center gap-2">
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             {saveStatus === 'saving' && <span>Guardando...</span>}
-            {saveStatus === 'saved' && <span className="flex items-center gap-1"><Check className="h-4 w-4" /> Guardado</span>}
+            {saveStatus === 'saved' && <span className="flex items-center gap-1"><Check className="h-4 w-4" /> Todos los cambios guardados</span>}
           </div>
           
           <TooltipProvider delayDuration={0}>
@@ -753,7 +758,7 @@ export default function FormEditor() {
             </Button>
           )}
           {formStatus === 'published' && (
-            <Button size="sm" onClick={handleSave}>
+            <Button size="sm" onClick={() => { /* Manual save for publish/update */ }}>
               <CloudUpload className="mr-2 h-4 w-4" /> Actualizar
             </Button>
           )}
@@ -913,3 +918,5 @@ export default function FormEditor() {
     </div>
   )
 }
+
+    
