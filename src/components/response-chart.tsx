@@ -1,6 +1,11 @@
 "use client"
 
-import { Bar, BarChart, CartesianGrid, XAxis, YAxis, Tooltip } from "recharts"
+import Bar from "recharts/lib/cartesian/Bar"
+import BarChart from "recharts/lib/chart/BarChart"
+import CartesianGrid from "recharts/lib/cartesian/CartesianGrid"
+import Tooltip from "recharts/lib/component/Tooltip"
+import XAxis from "recharts/lib/cartesian/XAxis"
+import YAxis from "recharts/lib/cartesian/YAxis"
 import {
   ChartContainer,
   ChartTooltipContent,
@@ -24,7 +29,7 @@ export default function ResponseChart({ data }: ResponseChartProps) {
 
   return (
     <ChartContainer config={chartConfig} className="min-h-[200px] w-full">
-      <BarChart accessibilityLayer data={chartData} layout="vertical" margin={{ left: 20 }}>
+      <BarChart accessibilityLayer data={chartData} layout="vertical" margin={{ left: 120 }}>
         <CartesianGrid vertical={false} />
         <YAxis
           dataKey="name"
@@ -32,7 +37,7 @@ export default function ResponseChart({ data }: ResponseChartProps) {
           tickLine={false}
           axisLine={false}
           tickMargin={10}
-          width={200}
+          width={220}
         />
         <XAxis dataKey="value" type="number" hide />
         <Tooltip cursor={false} content={<ChartTooltipContent />} />
