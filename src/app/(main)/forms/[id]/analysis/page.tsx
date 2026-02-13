@@ -159,8 +159,8 @@ export default function AnalysisPage() {
 
   React.useEffect(() => {
     if (form && form.questions) {
-      const formResponses = mockResponses[form.id as keyof typeof mockResponses];
-      const individualResponses = formResponses?.individual || [];
+      const formResponses = mockResponses[form.id as keyof typeof mockResponses] || { individual: [] };
+      const individualResponses = formResponses.individual;
       const summary = generateSummary(form.questions, individualResponses);
       setResponses({
         summary,
@@ -200,7 +200,7 @@ export default function AnalysisPage() {
     document.body.removeChild(link);
   }, [form, responses, toast]);
 
-  if (!form || !responses) {
+  if (!form) {
     return <AnalysisPageSkeleton />;
   }
 
@@ -232,11 +232,30 @@ export default function AnalysisPage() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{form.responseCount}</div>
+            {responses ? (
+                <div className="text-2xl font-bold">{form.responseCount}</div>
+            ) : (
+                <Skeleton className="h-8 w-1/4 mt-1" />
+            )}
           </CardContent>
         </Card>
       </div>
-      <AnalysisTabs questions={form.questions} responses={responses} />
+      
+      {responses ? (
+        <AnalysisTabs questions={form.questions} responses={responses} />
+      ) : (
+         <div className="space-y-4">
+            <Skeleton className="h-10 w-48" />
+            <Card>
+                <CardHeader>
+                    <Skeleton className="h-6 w-1/2" />
+                </CardHeader>
+                <CardContent>
+                    <Skeleton className="h-[250px] w-full" />
+                </CardContent>
+            </Card>
+         </div>
+      )}
     </div>
   )
 }
