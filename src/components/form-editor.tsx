@@ -188,14 +188,16 @@ function SortableQuestionCard({
   onClick,
   onUpdateQuestion,
   onDeleteQuestion,
-  isOver,
+  isOverTop,
+  isOverBottom,
 }: {
   question: Question
   isSelected: boolean
   onClick: () => void
   onUpdateQuestion: (id: string, props: Partial<Question>) => void
   onDeleteQuestion: (id: string) => void
-  isOver: boolean
+  isOverTop: boolean
+  isOverBottom: boolean
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
     useSortable({ id: question.id })
@@ -238,6 +240,9 @@ function SortableQuestionCard({
 
   return (
     <div ref={setNodeRef} style={style} {...attributes} onClick={onClick} className="relative">
+       {isOverTop && (
+        <div className="absolute -top-3 left-6 right-6 h-1.5 bg-primary rounded-full z-10" />
+      )}
       <Card
         className={cn(
           "bg-card shadow-soft transition-all",
@@ -378,7 +383,7 @@ function SortableQuestionCard({
           </>
         )}
       </Card>
-      {isOver && (
+      {isOverBottom && (
         <div className="absolute -bottom-3 left-6 right-6 h-1.5 bg-primary rounded-full z-10" />
       )}
     </div>
@@ -446,6 +451,7 @@ export default function FormEditor() {
   const [questions, setQuestions] = React.useState<Question[]>([]);
   const [activeId, setActiveId] = React.useState<string | null>(null);
   const [overId, setOverId] = React.useState<string | null>(null);
+  const [dropPosition, setDropPosition] = React.useState<'top' | 'bottom' | null>(null);
   const [selectedQuestionId, setSelectedQuestionId] = React.useState<string | null>(null);
   
   const [formStatus, setFormStatus] = React.useState<'draft' | 'published' | 'paused'>('draft');
@@ -469,11 +475,10 @@ export default function FormEditor() {
         setFormDescription(savedData.description);
         setQuestions(savedData.questions);
         setFormStatus(savedData.status);
-        
-        const savedImageUrl = localStorage.getItem(`form-image-${params.id}`);
-        if (savedImageUrl !== null) {
-            setFormImageUrl(savedImageUrl || undefined);
-        }
+    }
+    const savedImageUrl = localStorage.getItem(`form-image-${params.id}`);
+    if (savedImageUrl !== null) { // Check for null specifically
+        setFormImageUrl(savedImageUrl || undefined);
     }
     setIsLoaded(true);
   }, [params.id]);
@@ -594,28 +599,51 @@ export default function FormEditor() {
   }, []);
 
   const handleDragOver = React.useCallback((event: DragOverEvent) => {
-    const { over } = event;
-    setOverId(over ? String(over.id) : null);
+    const { over, active, activatorEvent } = event;
+    const overIdStr = over ? String(over.id) : null;
+    setOverId(overIdStr);
+
+    if (!overIdStr || !active.id.toString().startsWith('field-control-') || overIdStr.startsWith('field-control-')) {
+        setDropPosition(null);
+        return;
+    }
+    
+    if (overIdStr === 'form-canvas-droppable-empty') {
+        setDropPosition('bottom');
+        return;
+    }
+    
+    if (over.rect) {
+        const overMiddleY = over.rect.top + over.rect.height / 2;
+        setDropPosition(activatorEvent.clientY < overMiddleY ? 'top' : 'bottom');
+    }
   }, []);
 
   const handleDragCancel = React.useCallback(() => {
       setActiveId(null);
       setOverId(null);
+      setDropPosition(null);
   }, []);
   
   const handleDragEnd = React.useCallback((event: DragEndEvent) => {
-    setActiveId(null);
-    setOverId(null);
+    const cleanup = () => {
+        setActiveId(null);
+        setOverId(null);
+        setDropPosition(null);
+    };
 
     const { active, over } = event;
-    if (!over) return;
+    if (!over) {
+        cleanup();
+        return;
+    }
     
-    const activeId = active.id.toString();
-    const overId = over.id.toString();
+    const activeIdStr = active.id.toString();
+    const overIdStr = over.id.toString();
 
-    const isAddingNewField = activeId.startsWith('field-control-');
+    const isAddingNewField = activeIdStr.startsWith('field-control-');
     if (isAddingNewField) {
-        const fieldType = activeId.replace('field-control-', '') as Question['type'];
+        const fieldType = activeIdStr.replace('field-control-', '') as Question['type'];
         const newQuestion: Question = {
             id: `q_${Date.now()}`,
             type: fieldType,
@@ -629,23 +657,25 @@ export default function FormEditor() {
         };
 
         let newQuestions;
-        if (overId === 'form-canvas-droppable-empty') {
+        const overIndex = questions.findIndex((q) => q.id === overIdStr);
+
+        if (overIdStr === 'form-canvas-droppable-empty') {
             newQuestions = [newQuestion];
-        } else {
+        } else if (overIndex !== -1) {
             newQuestions = [...questions];
-            const overIndex = questions.findIndex((q) => q.id === overId);
-            if (overIndex !== -1) {
-              newQuestions.splice(overIndex + 1, 0, newQuestion);
-            } else {
-              newQuestions.push(newQuestion)
-            }
+            const insertIndex = dropPosition === 'top' ? overIndex : overIndex + 1;
+            newQuestions.splice(insertIndex, 0, newQuestion);
+        } else {
+            newQuestions = [...questions, newQuestion];
         }
+        
         setQuestions(newQuestions);
-        setSelectedQuestionId(newQuestion.id)
+        setSelectedQuestionId(newQuestion.id);
+        cleanup();
         return;
     }
     
-    const isSorting = questions.some(q => q.id === activeId);
+    const isSorting = questions.some(q => q.id === activeIdStr);
     if (isSorting && active.id !== over.id) {
          const oldIndex = questions.findIndex((item) => item.id === active.id);
          const newIndex = questions.findIndex((item) => item.id === over.id);
@@ -654,7 +684,9 @@ export default function FormEditor() {
              setQuestions((items) => arrayMove(items, oldIndex, newIndex));
          }
     }
-  }, [questions]);
+
+    cleanup();
+  }, [questions, dropPosition]);
 
   function renderOverlayContent() {
     if (!activeId) return null;
@@ -888,7 +920,8 @@ export default function FormEditor() {
                                   onClick={() => setSelectedQuestionId(q.id)}
                                   onUpdateQuestion={handleUpdateQuestion}
                                   onDeleteQuestion={handleDeleteQuestion}
-                                  isOver={overId === q.id && !!activeId && activeId.startsWith('field-control-')}
+                                  isOverTop={overId === q.id && dropPosition === 'top' && !!activeId && activeId.startsWith('field-control-')}
+                                  isOverBottom={overId === q.id && dropPosition === 'bottom' && !!activeId && activeId.startsWith('field-control-')}
                                 />
                               ))
                             ) : (
