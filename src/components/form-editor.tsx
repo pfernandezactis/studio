@@ -456,44 +456,58 @@ export default function FormEditor() {
   React.useEffect(() => {
     const savedDataString = localStorage.getItem(`form-data-${params.id}`);
     if (savedDataString) {
-      const savedData = JSON.parse(savedDataString);
-      setFormTitle(savedData.title);
-      setFormDescription(savedData.description);
-      setQuestions(savedData.questions);
-      setFormStatus(savedData.status);
-      setFormImageUrl(savedData.imageUrl);
+        const savedData = JSON.parse(savedDataString);
+        setFormTitle(savedData.title);
+        setFormDescription(savedData.description);
+        setQuestions(savedData.questions);
+        setFormStatus(savedData.status);
+        
+        const savedImageUrl = localStorage.getItem(`form-image-${params.id}`);
+        if (savedImageUrl !== null) {
+            // New system is in use, an empty string means no image.
+            setFormImageUrl(savedImageUrl || undefined);
+        } else if (savedData.imageUrl) {
+            // Legacy system, migrate on first load.
+            setFormImageUrl(savedData.imageUrl);
+        }
     }
     setIsLoaded(true);
   }, [params.id]);
 
+
   // Debounced auto-save effect
   React.useEffect(() => {
-    // Don't save until the form has been loaded from localStorage
     if (!isLoaded) {
       return;
     }
 
     setSaveStatus('saving');
-    // Clear any existing timer to reset the debounce period
     if (saveTimeoutRef.current) {
       clearTimeout(saveTimeoutRef.current);
     }
 
-    // Set a new timer to run the save operation after 500ms of inactivity
     saveTimeoutRef.current = setTimeout(() => {
       const existingDataString = localStorage.getItem(`form-data-${params.id}`);
       const existingData = existingDataString ? JSON.parse(existingDataString) : {};
     
-      const formData = {
+      // Clean up legacy image url property
+      delete existingData.imageUrl;
+
+      const formDataToSave = {
         ...existingData,
         id: params.id,
         title: formTitle,
         description: formDescription,
-        imageUrl: formImageUrl,
         questions: questions,
         status: formStatus,
       };
-      localStorage.setItem(`form-data-${params.id}`, JSON.stringify(formData));
+
+      // Save main form data (without image)
+      localStorage.setItem(`form-data-${params.id}`, JSON.stringify(formDataToSave));
+      
+      // Save image data in a separate key. Use empty string as a tombstone for "no image".
+      localStorage.setItem(`form-image-${params.id}`, formImageUrl || '');
+      
       setSaveStatus('saved');
     }, 500); // Debounce delay
 
@@ -822,7 +836,7 @@ export default function FormEditor() {
                             fill 
                             className="object-cover"
                         />
-                        <div className="absolute inset-0 bg-black/30 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                        <div className="absolute inset-0 bg-black/30 flex items-center justify-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
                             <input
                                 type="file"
                                 ref={fileInputRef}
@@ -832,8 +846,14 @@ export default function FormEditor() {
                             />
                             <Button variant="secondary" onClick={() => fileInputRef.current?.click()}>
                                 <CloudUpload className="mr-2 h-4 w-4" />
-                                Subir Imagen
+                                Cambiar
                             </Button>
+                             {formImageUrl && (
+                                <Button variant="destructive" size="sm" onClick={() => setFormImageUrl(undefined)}>
+                                    <Trash2 className="mr-2 h-4 w-4" />
+                                    Quitar
+                                </Button>
+                            )}
                         </div>
                     </div>
                     <div className="p-6 space-y-4">
@@ -918,5 +938,7 @@ export default function FormEditor() {
     </div>
   )
 }
+
+    
 
     

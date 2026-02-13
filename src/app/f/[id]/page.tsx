@@ -168,9 +168,15 @@ export default function PublicFormPage() {
   React.useEffect(() => {
     if (params.id) {
         const savedDataString = localStorage.getItem(`form-data-${params.id}`);
-        let formData = null;
+        let formData: (Form & { questions?: Question[] }) | null = null;
         if (savedDataString) {
             formData = JSON.parse(savedDataString);
+            const savedImageUrl = localStorage.getItem(`form-image-${params.id}`);
+            if (savedImageUrl !== null) {
+              // New system is in use. Empty string means no image.
+              formData.imageUrl = savedImageUrl || undefined;
+            }
+            // If new system not in use (savedImageUrl is null), we rely on the legacy imageUrl if it exists in formData.
         } else {
             const mockForm = mockForms.find((f) => f.id === params.id);
             if (mockForm) {
@@ -313,3 +319,6 @@ export default function PublicFormPage() {
 }
 
 
+
+
+    
