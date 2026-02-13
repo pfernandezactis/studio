@@ -1,3 +1,4 @@
+
 "use client"
 
 import * as React from "react"
@@ -12,6 +13,8 @@ import {
   useSensors,
   type DragEndEvent,
   type DragStartEvent,
+  type DragOverEvent,
+  type DragCancelEvent,
   DragOverlay,
   useDraggable,
   useDroppable,
@@ -185,12 +188,14 @@ function SortableQuestionCard({
   onClick,
   onUpdateQuestion,
   onDeleteQuestion,
+  isOver,
 }: {
   question: Question
   isSelected: boolean
   onClick: () => void
   onUpdateQuestion: (id: string, props: Partial<Question>) => void
   onDeleteQuestion: (id: string) => void
+  isOver: boolean
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
     useSortable({ id: question.id })
@@ -202,37 +207,37 @@ function SortableQuestionCard({
     opacity: isDragging ? 0 : 1,
   }
 
-  const handleLabelChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleLabelChange = React.useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     onUpdateQuestion(question.id, { label: e.target.value })
-  }
+  }, [question.id, onUpdateQuestion]);
 
-  const handleOptionChange = (optionIndex: number, newText: string) => {
+  const handleOptionChange = React.useCallback((optionIndex: number, newText: string) => {
     const newOptions = [...(question.options || [])]
     newOptions[optionIndex] = newText
     onUpdateQuestion(question.id, { options: newOptions })
-  }
+  }, [question.id, question.options, onUpdateQuestion]);
 
-  const addOption = () => {
+  const addOption = React.useCallback(() => {
     const newOptions = [
       ...(question.options || []),
       `Opción ${(question.options?.length || 0) + 1}`,
     ]
     onUpdateQuestion(question.id, { options: newOptions })
-  }
+  }, [question.id, question.options, onUpdateQuestion]);
 
-  const removeOption = (optionIndex: number) => {
+  const removeOption = React.useCallback((optionIndex: number) => {
     const newOptions = (question.options || []).filter(
       (_, i) => i !== optionIndex
     )
     onUpdateQuestion(question.id, { options: newOptions })
-  }
+  }, [question.id, question.options, onUpdateQuestion]);
   
   const stopPropagation = (e: React.MouseEvent | React.KeyboardEvent) => {
     e.stopPropagation();
   }
 
   return (
-    <div ref={setNodeRef} style={style} {...attributes} onClick={onClick}>
+    <div ref={setNodeRef} style={style} {...attributes} onClick={onClick} className="relative">
       <Card
         className={cn(
           "bg-card shadow-soft transition-all",
@@ -373,6 +378,9 @@ function SortableQuestionCard({
           </>
         )}
       </Card>
+      {isOver && (
+        <div className="absolute -bottom-3 left-6 right-6 h-1.5 bg-primary rounded-full z-10" />
+      )}
     </div>
   )
 }
@@ -437,6 +445,7 @@ export default function FormEditor() {
   const [formImageUrl, setFormImageUrl] = React.useState<string | undefined>();
   const [questions, setQuestions] = React.useState<Question[]>([]);
   const [activeId, setActiveId] = React.useState<string | null>(null);
+  const [overId, setOverId] = React.useState<string | null>(null);
   const [selectedQuestionId, setSelectedQuestionId] = React.useState<string | null>(null);
   
   const [formStatus, setFormStatus] = React.useState<'draft' | 'published' | 'paused'>('draft');
@@ -463,11 +472,7 @@ export default function FormEditor() {
         
         const savedImageUrl = localStorage.getItem(`form-image-${params.id}`);
         if (savedImageUrl !== null) {
-            // New system is in use, an empty string means no image.
             setFormImageUrl(savedImageUrl || undefined);
-        } else if (savedData.imageUrl) {
-            // Legacy system, migrate on first load.
-            setFormImageUrl(savedData.imageUrl);
         }
     }
     setIsLoaded(true);
@@ -488,9 +493,6 @@ export default function FormEditor() {
     saveTimeoutRef.current = setTimeout(() => {
       const existingDataString = localStorage.getItem(`form-data-${params.id}`);
       const existingData = existingDataString ? JSON.parse(existingDataString) : {};
-    
-      // Clean up legacy image url property
-      delete existingData.imageUrl;
 
       const formDataToSave = {
         ...existingData,
@@ -501,16 +503,12 @@ export default function FormEditor() {
         status: formStatus,
       };
 
-      // Save main form data (without image)
       localStorage.setItem(`form-data-${params.id}`, JSON.stringify(formDataToSave));
-      
-      // Save image data in a separate key. Use empty string as a tombstone for "no image".
       localStorage.setItem(`form-image-${params.id}`, formImageUrl || '');
       
       setSaveStatus('saved');
-    }, 500); // Debounce delay
+    }, 500);
 
-    // Cleanup function to clear the timeout if the component unmounts or dependencies change
     return () => {
       if (saveTimeoutRef.current) {
         clearTimeout(saveTimeoutRef.current);
@@ -591,24 +589,33 @@ export default function FormEditor() {
       }
   }, [selectedQuestionId]);
 
-  function handleDragStart(event: DragStartEvent) {
+  const handleDragStart = React.useCallback((event: DragStartEvent) => {
     setActiveId(event.active.id.toString());
-  }
+  }, []);
 
-  function handleDragEnd(event: DragEndEvent) {
+  const handleDragOver = React.useCallback((event: DragOverEvent) => {
+    const { over } = event;
+    setOverId(over ? String(over.id) : null);
+  }, []);
+
+  const handleDragCancel = React.useCallback(() => {
+      setActiveId(null);
+      setOverId(null);
+  }, []);
+  
+  const handleDragEnd = React.useCallback((event: DragEndEvent) => {
     setActiveId(null);
-    const { active, over } = event;
+    setOverId(null);
 
+    const { active, over } = event;
     if (!over) return;
     
     const activeId = active.id.toString();
     const overId = over.id.toString();
 
     const isAddingNewField = activeId.startsWith('field-control-');
-
     if (isAddingNewField) {
         const fieldType = activeId.replace('field-control-', '') as Question['type'];
-
         const newQuestion: Question = {
             id: `q_${Date.now()}`,
             type: fieldType,
@@ -621,30 +628,21 @@ export default function FormEditor() {
             required: false,
         };
 
+        let newQuestions;
         if (overId === 'form-canvas-droppable-empty') {
-            setQuestions([newQuestion]);
-            setSelectedQuestionId(newQuestion.id)
-            return;
-        }
-        
-        const overIsQuestion = questions.some(q => q.id === overId);
-        if (overIsQuestion) {
-             setQuestions((currentQuestions) => {
-                const overIndex = currentQuestions.findIndex((q) => q.id === overId);
-                const newItems = [...currentQuestions];
-                if (overIndex !== -1) {
-                  newItems.splice(overIndex + 1, 0, newQuestion);
-                } else {
-                  newItems.push(newQuestion)
-                }
-                return newItems;
-            });
-            setSelectedQuestionId(newQuestion.id)
-            return;
+            newQuestions = [newQuestion];
         } else {
-           setQuestions((currentQuestions) => [...currentQuestions, newQuestion]);
-           setSelectedQuestionId(newQuestion.id)
+            newQuestions = [...questions];
+            const overIndex = questions.findIndex((q) => q.id === overId);
+            if (overIndex !== -1) {
+              newQuestions.splice(overIndex + 1, 0, newQuestion);
+            } else {
+              newQuestions.push(newQuestion)
+            }
         }
+        setQuestions(newQuestions);
+        setSelectedQuestionId(newQuestion.id)
+        return;
     }
     
     const isSorting = questions.some(q => q.id === activeId);
@@ -656,7 +654,7 @@ export default function FormEditor() {
              setQuestions((items) => arrayMove(items, oldIndex, newIndex));
          }
     }
-  }
+  }, [questions]);
 
   function renderOverlayContent() {
     if (!activeId) return null;
@@ -670,8 +668,10 @@ export default function FormEditor() {
     if (isFieldControl) {
         const fieldType = activeId.replace('field-control-', '');
         const label = typeLabels[fieldType as keyof typeof typeLabels];
+        const Icon = questionTypeControls.find(c => c.type === fieldType)?.icon || Type;
         return (
             <Button variant="outline" className="justify-start bg-card shadow-lg">
+                <Icon className="mr-2 h-4 w-4" />
                 {label}
             </Button>
         );
@@ -782,6 +782,8 @@ export default function FormEditor() {
         collisionDetection={closestCenter}
         onDragStart={handleDragStart}
         onDragEnd={handleDragEnd}
+        onDragOver={handleDragOver}
+        onDragCancel={handleDragCancel}
       >
         <div className="grid md:grid-cols-[280px_1fr] gap-8 flex-1">
           <Card>
@@ -886,6 +888,7 @@ export default function FormEditor() {
                                   onClick={() => setSelectedQuestionId(q.id)}
                                   onUpdateQuestion={handleUpdateQuestion}
                                   onDeleteQuestion={handleDeleteQuestion}
+                                  isOver={overId === q.id && !!activeId && activeId.startsWith('field-control-')}
                                 />
                               ))
                             ) : (
