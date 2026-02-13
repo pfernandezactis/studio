@@ -120,15 +120,8 @@ function AnalysisPageSkeleton() {
          <Skeleton className="h-6 w-1/2" />
          <Skeleton className="h-9 w-36" />
        </div>
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-            <Card>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <Skeleton className="h-4 w-3/4" />
-                </CardHeader>
-                <CardContent>
-                    <Skeleton className="h-8 w-1/4" />
-                </CardContent>
-            </Card>
+        <div className="flex justify-end">
+            <Skeleton className="h-28 w-full max-w-xs" />
         </div>
         <Skeleton className="h-10 w-48" />
         <Skeleton className="h-96 w-full" />
@@ -200,7 +193,7 @@ export default function AnalysisPage() {
     document.body.removeChild(link);
   }, [form, responses, toast]);
 
-  if (!form) {
+  if (!form || !responses) {
     return <AnalysisPageSkeleton />;
   }
 
@@ -224,18 +217,18 @@ export default function AnalysisPage() {
         </Button>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <Card className="bg-card/80 backdrop-blur-sm border-white/20 shadow-soft">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+      <div className="flex justify-end">
+        <Card className="w-full max-w-xs bg-card/80 backdrop-blur-sm border-white/20 shadow-soft">
+          <CardHeader className="items-end space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">
               Total Respuestas
             </CardTitle>
           </CardHeader>
           <CardContent>
             {responses ? (
-                <div className="text-2xl font-bold">{form.responseCount}</div>
+                <div className="text-2xl font-bold text-right">{form.responseCount}</div>
             ) : (
-                <Skeleton className="h-8 w-1/4 mt-1" />
+                <Skeleton className="h-8 w-1/4 mt-1 ml-auto" />
             )}
           </CardContent>
         </Card>
