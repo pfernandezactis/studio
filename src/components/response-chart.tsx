@@ -32,7 +32,7 @@ export default function ResponseChart({ data }: ResponseChartProps) {
 
   return (
     <ChartContainer config={chartConfig} className="min-h-[200px] w-full">
-      <BarChart accessibilityLayer data={chartData} layout="vertical" margin={{ left: 220 }}>
+      <BarChart accessibilityLayer data={chartData} layout="vertical" margin={{ left: 250 }}>
         <CartesianGrid vertical={false} />
         <YAxis
           dataKey="name"
@@ -40,7 +40,7 @@ export default function ResponseChart({ data }: ResponseChartProps) {
           tickLine={false}
           axisLine={false}
           tickMargin={10}
-          width={220}
+          width={250}
         />
         <XAxis dataKey="value" type="number" hide />
         <Tooltip cursor={false} content={<ChartTooltipContent />} />
