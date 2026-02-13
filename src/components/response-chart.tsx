@@ -31,7 +31,7 @@ export default function ResponseChart({ data }: ResponseChartProps) {
   }
 
   return (
-    <ChartContainer config={chartConfig} className="min-h-[200px] w-full">
+    <ChartContainer config={chartConfig} className="min-h-[200px] w-full justify-start">
       <BarChart accessibilityLayer data={chartData} layout="vertical" margin={{ left: 250 }}>
         <CartesianGrid vertical={false} />
         <YAxis

@@ -120,7 +120,7 @@ function AnalysisPageSkeleton() {
          <Skeleton className="h-6 w-1/2" />
          <Skeleton className="h-9 w-36" />
        </div>
-        <div className="flex justify-end">
+        <div className="flex justify-start">
             <Skeleton className="h-28 w-full max-w-xs" />
         </div>
         <Skeleton className="h-10 w-48" />
@@ -217,18 +217,18 @@ export default function AnalysisPage() {
         </Button>
       </div>
 
-      <div className="flex justify-end">
+      <div className="flex justify-start">
         <Card className="w-full max-w-xs bg-card/80 backdrop-blur-sm border-white/20 shadow-soft">
-          <CardHeader className="items-end space-y-0 pb-2">
+          <CardHeader className="items-start space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">
               Total Respuestas
             </CardTitle>
           </CardHeader>
           <CardContent>
             {responses ? (
-                <div className="text-2xl font-bold text-right">{form.responseCount}</div>
+                <div className="text-2xl font-bold text-left">{form.responseCount}</div>
             ) : (
-                <Skeleton className="h-8 w-1/4 mt-1 ml-auto" />
+                <Skeleton className="h-8 w-1/4 mt-1 mr-auto" />
             )}
           </CardContent>
         </Card>
