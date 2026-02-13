@@ -1,4 +1,4 @@
-import { mockForms, type Form, mockFormDetails, type Question } from "@/lib/mock-data";
+import { mockForms, type Form, mockFormDetails, type Question, IndividualResponse } from "@/lib/mock-data";
 
 const FORM_IDS_KEY = "form-ids";
 const DATA_INITIALIZED_KEY = "gore-forms-data-initialized";
@@ -83,12 +83,32 @@ export function loadFormsFromStorage(): Form[] {
 }
 
 /**
+ * Deletes a form and its related data from localStorage.
+ * @param formId The ID of the form to delete.
+ */
+export function deleteFormFromStorage(formId: string) {
+    if (typeof window === 'undefined') return;
+
+    // 1. Remove form data from localStorage
+    localStorage.removeItem(`form-data-${formId}`);
+    localStorage.removeItem(`form-image-${formId}`);
+
+    // 2. Update the form ID index
+    const formIdsString = localStorage.getItem(FORM_IDS_KEY);
+    if (formIdsString) {
+      let formIds = JSON.parse(formIdsString) as string[];
+      formIds = formIds.filter((id) => id !== formId);
+      localStorage.setItem(FORM_IDS_KEY, JSON.stringify(formIds));
+    }
+}
+
+/**
  * Converts form response data into a CSV formatted string.
  * @param questions The array of form questions to create headers.
  * @param responses The array of individual response objects.
  * @returns A string in CSV format.
  */
-export function convertToCSV(questions: Question[], responses: any[]): string {
+export function convertToCSV(questions: Question[], responses: IndividualResponse[]): string {
     if (!questions || questions.length === 0 || !responses || responses.length === 0) {
         return "";
     }

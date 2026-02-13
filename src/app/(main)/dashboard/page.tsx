@@ -9,7 +9,7 @@ import FormCard from "@/components/form-card"
 import { useRouter } from "next/navigation"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Card, CardHeader, CardContent, CardFooter } from "@/components/ui/card"
-import { initializeFormData, loadFormsFromStorage } from "@/lib/data-manager"
+import { initializeFormData, loadFormsFromStorage, deleteFormFromStorage } from "@/lib/data-manager"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -65,19 +65,9 @@ export default function DashboardPage() {
   const handleConfirmDelete = React.useCallback(() => {
     if (!formToDelete) return
 
-    // 1. Remove form data from localStorage
-    localStorage.removeItem(`form-data-${formToDelete.id}`)
-    localStorage.removeItem(`form-image-${formToDelete.id}`) // Also remove image if it exists
+    deleteFormFromStorage(formToDelete.id);
 
-    // 2. Update the form ID index
-    const formIdsString = localStorage.getItem("form-ids")
-    if (formIdsString) {
-      let formIds = JSON.parse(formIdsString)
-      formIds = formIds.filter((id: string) => id !== formToDelete.id)
-      localStorage.setItem("form-ids", JSON.stringify(formIds))
-    }
-
-    // 3. Update UI state
+    // Update UI state
     setForms((prev) => prev.filter((f) => f.id !== formToDelete.id))
     
     toast({
@@ -85,7 +75,7 @@ export default function DashboardPage() {
       description: `"${formToDelete.title}" se ha eliminado correctamente.`,
     })
 
-    // 4. Close dialog and reset state
+    // Close dialog and reset state
     setIsDeleteDialogOpen(false)
     setFormToDelete(null)
   }, [formToDelete, toast])

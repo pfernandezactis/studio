@@ -234,9 +234,9 @@ function SortableQuestionCard({
     onUpdateQuestion(question.id, { options: newOptions })
   }, [question.id, question.options, onUpdateQuestion]);
   
-  const stopPropagation = (e: React.MouseEvent | React.KeyboardEvent) => {
+  const stopPropagation = React.useCallback((e: React.MouseEvent | React.KeyboardEvent) => {
     e.stopPropagation();
-  }
+  }, [])
 
   return (
     <div ref={setNodeRef} style={style} {...attributes} onClick={onClick} className="relative">
@@ -390,7 +390,7 @@ function SortableQuestionCard({
   )
 }
 
-function DraggableFieldButton({ fieldType, children }: { fieldType: string, children: React.ReactNode }) {
+function DraggableFieldButton({ fieldType, icon: Icon, label }: { fieldType: string, icon: React.FC<any>, label: string }) {
   const { attributes, listeners, setNodeRef } = useDraggable({
       id: `field-control-${fieldType}`,
   });
@@ -404,19 +404,57 @@ function DraggableFieldButton({ fieldType, children }: { fieldType: string, chil
           {...listeners}
           {...attributes}
       >
-          {children}
+          <Icon className="mr-2 h-4 w-4" />
+          {label}
       </Button>
   );
 }
 
-const EmptyFormCanvas = ({ onDrop }: { onDrop: any }) => {
+const AddQuestionPopoverContent = ({ onSelect, onOpenChange }: { onSelect: (type: Question['type']) => void, onOpenChange: (open: boolean) => void }) => {
+    return (
+        <PopoverContent className="w-60">
+            <div className="grid gap-4">
+                <p className="text-sm font-medium">Tipos de Campo</p>
+                <div className="grid gap-2">
+                {questionTypeControls.map(control => (
+                    <Button 
+                        key={control.type} 
+                        variant="ghost" 
+                        className="justify-start"
+                        onClick={() => {
+                            onSelect(control.type)
+                            onOpenChange(false)
+                        }}
+                    >
+                        <control.icon className="mr-2 h-4 w-4" />
+                        {control.label}
+                    </Button>
+                ))}
+                </div>
+            </div>
+        </PopoverContent>
+    )
+}
+
+const EmptyFormCanvas = ({ onDrop, onAddQuestion }: { onDrop: any, onAddQuestion: (type: Question['type']) => void }) => {
   const { setNodeRef, isOver } = useDroppable({ id: 'form-canvas-droppable-empty' });
+  const [popoverOpen, setPopoverOpen] = React.useState(false);
+
   return (
-      <div ref={setNodeRef} className={cn("py-20 flex flex-col items-center justify-center text-center rounded-lg border-2 border-dashed", isOver ? "border-primary bg-primary/10" : "border-border")}>
-        <p className="text-muted-foreground">Formulario vacío.</p>
+      <div ref={setNodeRef} className={cn("py-20 flex flex-col items-center justify-center text-center rounded-lg border-2 border-dashed space-y-4", isOver ? "border-primary bg-primary/10" : "border-border")}>
+        <p className="text-lg font-semibold">Tu formulario está vacío</p>
         <p className="text-sm text-muted-foreground">
-          Arrastra un control de campo o añade una pregunta para empezar.
+          Arrastra un control o añade una pregunta para empezar.
         </p>
+        <Popover open={popoverOpen} onOpenChange={setPopoverOpen}>
+            <PopoverTrigger asChild>
+                <Button variant="default">
+                    <PlusCircle className="mr-2 h-4 w-4" />
+                    Añadir Pregunta
+                </Button>
+            </PopoverTrigger>
+            <AddQuestionPopoverContent onSelect={onAddQuestion} onOpenChange={setPopoverOpen} />
+        </Popover>
       </div>
   );
 }
@@ -699,12 +737,13 @@ export default function FormEditor() {
     const isFieldControl = activeId.startsWith('field-control-');
     if (isFieldControl) {
         const fieldType = activeId.replace('field-control-', '');
-        const label = typeLabels[fieldType as keyof typeof typeLabels];
-        const Icon = questionTypeControls.find(c => c.type === fieldType)?.icon || Type;
+        const control = questionTypeControls.find(c => c.type === fieldType)
+        if (!control) return null;
+
         return (
             <Button variant="outline" className="justify-start bg-card shadow-lg">
-                <Icon className="mr-2 h-4 w-4" />
-                {label}
+                <control.icon className="mr-2 h-4 w-4" />
+                {control.label}
             </Button>
         );
     }
@@ -825,28 +864,31 @@ export default function FormEditor() {
                   Arrastra y suelta campos en tu formulario.
               </p>
               <Accordion type="single" collapsible defaultValue="item-1" className="w-full">
-                <AccordionItem value="item-1">
-                  <AccordionTrigger>Campos de Texto</AccordionTrigger>
-                  <AccordionContent className="grid gap-2">
-                    <DraggableFieldButton fieldType="short-text">Texto corto</DraggableFieldButton>
-                    <DraggableFieldButton fieldType="long-text">Texto largo</DraggableFieldButton>
-                  </AccordionContent>
-                </AccordionItem>
-                <AccordionItem value="item-2">
-                  <AccordionTrigger>Opciones</AccordionTrigger>
-                  <AccordionContent className="grid gap-2">
-                    <DraggableFieldButton fieldType="multiple-choice">Opción Múltiple</DraggableFieldButton>
-                    <DraggableFieldButton fieldType="checkboxes">Casillas de Verificación</DraggableFieldButton>
-                    <DraggableFieldButton fieldType="select">Lista Desplegable</DraggableFieldButton>
-                  </AccordionContent>
-                </AccordionItem>
-                  <AccordionItem value="item-3">
-                  <AccordionTrigger>Escalas</AccordionTrigger>
-                  <AccordionContent className="grid gap-2">
-                    <DraggableFieldButton fieldType="likert-scale">Escala de Likert</DraggableFieldButton>
-                    <DraggableFieldButton fieldType="rating">Calificación</DraggableFieldButton>
-                  </AccordionContent>
-                </AccordionItem>
+                 {
+                    Object.entries({
+                        'Texto': ['short-text', 'long-text'],
+                        'Opciones': ['multiple-choice', 'checkboxes', 'select'],
+                        'Escalas': ['likert-scale', 'rating'],
+                    }).map(([groupName, types], index) => (
+                         <AccordionItem key={groupName} value={`item-${index + 1}`}>
+                            <AccordionTrigger>{groupName}</AccordionTrigger>
+                            <AccordionContent className="grid gap-2">
+                                {types.map(type => {
+                                    const control = questionTypeControls.find(c => c.type === type);
+                                    if (!control) return null;
+                                    return (
+                                        <DraggableFieldButton 
+                                            key={type}
+                                            fieldType={control.type} 
+                                            icon={control.icon} 
+                                            label={control.label} 
+                                        />
+                                    )
+                                })}
+                            </AccordionContent>
+                        </AccordionItem>
+                    ))
+                 }
               </Accordion>
             </CardContent>
           </Card>
@@ -925,42 +967,24 @@ export default function FormEditor() {
                                 />
                               ))
                             ) : (
-                              <EmptyFormCanvas onDrop={handleDragEnd} />
+                              <EmptyFormCanvas onDrop={handleDragEnd} onAddQuestion={handleAddQuestion} />
                             )}
                           </div>
                         </SortableContext>
 
-                        <div className="mt-6 flex justify-center">
-                            <Popover open={addQuestionPopoverOpen} onOpenChange={setAddQuestionPopoverOpen}>
-                                <PopoverTrigger asChild>
-                                    <Button variant="outline" size="sm">
-                                        <PlusCircle className="mr-2 h-4 w-4" />
-                                        Añadir Pregunta
-                                    </Button>
-                                </PopoverTrigger>
-                                <PopoverContent className="w-60">
-                                    <div className="grid gap-4">
-                                        <p className="text-sm font-medium">Tipos de Campo</p>
-                                        <div className="grid gap-2">
-                                        {questionTypeControls.map(control => (
-                                            <Button 
-                                                key={control.type} 
-                                                variant="ghost" 
-                                                className="justify-start"
-                                                onClick={() => {
-                                                    handleAddQuestion(control.type)
-                                                    setAddQuestionPopoverOpen(false)
-                                                }}
-                                            >
-                                                <control.icon className="mr-2 h-4 w-4" />
-                                                {control.label}
-                                            </Button>
-                                        ))}
-                                        </div>
-                                    </div>
-                                </PopoverContent>
-                            </Popover>
-                        </div>
+                        {questions.length > 0 && (
+                            <div className="mt-6 flex justify-center">
+                                <Popover open={addQuestionPopoverOpen} onOpenChange={setAddQuestionPopoverOpen}>
+                                    <PopoverTrigger asChild>
+                                        <Button variant="outline" size="sm">
+                                            <PlusCircle className="mr-2 h-4 w-4" />
+                                            Añadir Pregunta
+                                        </Button>
+                                    </PopoverTrigger>
+                                    <AddQuestionPopoverContent onSelect={handleAddQuestion} onOpenChange={setAddQuestionPopoverOpen} />
+                                </Popover>
+                            </div>
+                        )}
                     </div>
                 </div>
             </div>

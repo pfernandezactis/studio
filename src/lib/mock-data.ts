@@ -6,6 +6,7 @@ export type Form = {
   createdAt: string;
   responseCount: number;
   status: "published" | "draft" | "paused";
+  questions?: Question[];
 };
 
 export const mockForms: Form[] = [
