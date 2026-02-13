@@ -6,7 +6,7 @@ import { type Form, mockResponses, Question } from "@/lib/mock-data"
 import FormCard from "@/components/form-card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Card, CardHeader, CardContent, CardFooter } from "@/components/ui/card"
-import { initializeFormData, loadFormsFromStorage } from "@/lib/data-manager"
+import { initializeFormData, loadFormsFromStorage, convertToCSV } from "@/lib/data-manager"
 import { useToast } from "@/hooks/use-toast"
 
 function FormCardSkeleton() {
@@ -26,45 +26,6 @@ function FormCardSkeleton() {
     </Card>
   )
 }
-
-function convertToCSV(questions: Question[], responses: any[]): string {
-    if (!questions || questions.length === 0 || !responses || responses.length === 0) {
-        return "";
-    }
-
-    const escapeCell = (cellValue: any): string => {
-        let cell = String(cellValue ?? '');
-
-        // If the cell contains a quote, a comma, or a newline, it needs to be quoted.
-        const needsQuotes = cell.includes(',') || cell.includes('"') || cell.includes('\n') || cell.includes('\r');
-
-        if (needsQuotes) {
-            // Escape existing quotes by doubling them
-            const escapedQuotes = cell.replace(/"/g, '""');
-            // Wrap the entire cell in quotes
-            return `"${escapedQuotes}"`;
-        }
-
-        return cell;
-    };
-
-    // Create header row
-    const headerRow = questions.map(q => escapeCell(q.label)).join(',');
-
-    // Create data rows
-    const dataRows = responses.map(response => {
-        return questions.map(q => {
-            const answer = response.answers[q.id];
-            if (Array.isArray(answer)) {
-                return escapeCell(answer.join('; '));
-            }
-            return escapeCell(answer);
-        }).join(',');
-    });
-
-    return [headerRow, ...dataRows].join('\n');
-}
-
 
 export default function ResultsPage() {
   const [forms, setForms] = React.useState<Form[]>([])
@@ -125,12 +86,12 @@ export default function ResultsPage() {
     document.body.removeChild(link);
   }, [toast])
   
-  const handleDeleteRequest = () => {
+  const handleDeleteRequest = React.useCallback(() => {
     toast({
         title: "Acción no disponible",
         description: "La eliminación de formularios se realiza desde el 'Panel de Control'.",
     })
-  };
+  }, [toast]);
 
   return (
     <>

@@ -1,4 +1,3 @@
-
 "use client"
 
 import * as React from "react"
@@ -527,7 +526,7 @@ export default function FormEditor() {
     })
   )
 
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageUpload = React.useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
       if (file.size > 2 * 1024 * 1024) { // 2MB limit
@@ -544,9 +543,9 @@ export default function FormEditor() {
       };
       reader.readAsDataURL(file);
     }
-  };
+  }, [toast]);
 
-  const handlePublish = () => {
+  const handlePublish = React.useCallback(() => {
     if (!formTitle.trim()) {
         toast({
             variant: "destructive",
@@ -556,15 +555,15 @@ export default function FormEditor() {
         return;
     }
     setFormStatus('published');
-  };
+  }, [formTitle, toast]);
 
-  const handleCopyUrl = () => {
+  const handleCopyUrl = React.useCallback(() => {
     navigator.clipboard.writeText(formUrl);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
-  };
+  }, [formUrl]);
 
-  function handleAddQuestion(type: Question['type']) {
+  const handleAddQuestion = React.useCallback((type: Question['type']) => {
     const newQuestion: Question = {
         id: `q_${Date.now()}`,
         type: type,
@@ -579,18 +578,18 @@ export default function FormEditor() {
 
     setQuestions((currentQuestions) => [...currentQuestions, newQuestion]);
     setSelectedQuestionId(newQuestion.id)
-  }
+  }, []);
 
-  function handleUpdateQuestion(questionId: string, newProps: Partial<Question>) {
+  const handleUpdateQuestion = React.useCallback((questionId: string, newProps: Partial<Question>) => {
     setQuestions(qs => qs.map(q => q.id === questionId ? { ...q, ...newProps } : q));
-  }
+  }, []);
 
-  function handleDeleteQuestion(questionId: string) {
+  const handleDeleteQuestion = React.useCallback((questionId: string) => {
       setQuestions(qs => qs.filter(q => q.id !== questionId));
       if (selectedQuestionId === questionId) {
         setSelectedQuestionId(null);
       }
-  }
+  }, [selectedQuestionId]);
 
   function handleDragStart(event: DragStartEvent) {
     setActiveId(event.active.id.toString());
@@ -938,7 +937,3 @@ export default function FormEditor() {
     </div>
   )
 }
-
-    
-
-    

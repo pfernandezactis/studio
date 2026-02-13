@@ -1,4 +1,3 @@
-
 import * as React from "react";
 import Link from "next/link";
 import {
@@ -34,37 +33,38 @@ type FormCardProps = {
 const FormCard = React.memo(({ form, onDeleteRequest, onDownloadRequest }: FormCardProps) => {
   const router = useRouter();
   const pathname = usePathname();
-  const creationDate = format(parseISO(form.createdAt), "dd 'de' MMMM, yyyy", { locale: es });
-
-  const isResultsPage = pathname === '/results';
   const { toast } = useToast();
+
+  const creationDate = format(parseISO(form.createdAt), "dd 'de' MMMM, yyyy", { locale: es });
+  const isResultsPage = pathname === '/results';
   
   const [showShareDialog, setShowShareDialog] = React.useState(false);
   const [copied, setCopied] = React.useState(false);
   const formUrl = typeof window !== 'undefined' ? `${window.location.origin}/f/${form.id}` : '';
 
-  const handleCardClick = (e: React.MouseEvent<HTMLDivElement>) => {
+  const handleCardClick = React.useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+    // Prevent navigation if a button, link, or dropdown item was clicked
     if ((e.target as HTMLElement).closest('a, button, [role="menuitem"], [role="dialog"]')) {
         return;
     }
     
     const targetUrl = isResultsPage ? `/forms/${form.id}/analysis?from=results` : `/forms/${form.id}/edit`;
     router.push(targetUrl);
-  };
+  }, [isResultsPage, form.id, router]);
 
-  const handleDelete = (e: React.MouseEvent) => {
+  const handleDelete = React.useCallback((e: React.MouseEvent) => {
     e.preventDefault();
     onDeleteRequest(form);
-  };
+  }, [form, onDeleteRequest]);
 
-  const handleDownload = (e: React.MouseEvent) => {
+  const handleDownload = React.useCallback((e: React.MouseEvent) => {
     e.preventDefault();
     if (onDownloadRequest) {
       onDownloadRequest(form);
     }
-  };
+  }, [form, onDownloadRequest]);
   
-  const handleShareClick = (e: React.MouseEvent) => {
+  const handleShareClick = React.useCallback((e: React.MouseEvent) => {
     e.preventDefault();
     if (form.status === 'published') {
       setShowShareDialog(true);
@@ -75,13 +75,13 @@ const FormCard = React.memo(({ form, onDeleteRequest, onDownloadRequest }: FormC
         variant: "destructive"
       });
     }
-  };
+  }, [form.status, toast]);
 
-  const handleCopyUrl = () => {
+  const handleCopyUrl = React.useCallback(() => {
     navigator.clipboard.writeText(formUrl);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
-  };
+  }, [formUrl]);
 
 
   return (

@@ -22,44 +22,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { Download } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-
-function convertToCSV(questions: Question[], responses: any[]): string {
-    if (!questions || questions.length === 0 || !responses || responses.length === 0) {
-        return "";
-    }
-
-    const escapeCell = (cellValue: any): string => {
-        let cell = String(cellValue ?? '');
-
-        // If the cell contains a quote, a comma, or a newline, it needs to be quoted.
-        const needsQuotes = cell.includes(',') || cell.includes('"') || cell.includes('\n') || cell.includes('\r');
-
-        if (needsQuotes) {
-            // Escape existing quotes by doubling them
-            const escapedQuotes = cell.replace(/"/g, '""');
-            // Wrap the entire cell in quotes
-            return `"${escapedQuotes}"`;
-        }
-
-        return cell;
-    };
-
-    // Create header row
-    const headerRow = questions.map(q => escapeCell(q.label)).join(',');
-
-    // Create data rows
-    const dataRows = responses.map(response => {
-        return questions.map(q => {
-            const answer = response.answers[q.id];
-            if (Array.isArray(answer)) {
-                return escapeCell(answer.join('; '));
-            }
-            return escapeCell(answer);
-        }).join(',');
-    });
-
-    return [headerRow, ...dataRows].join('\n');
-}
+import { convertToCSV } from "@/lib/data-manager";
 
 function generateSummary(questions: Question[], individualResponses: IndividualResponse[]): { [questionId: string]: { [option: string]: number } } {
     const summaryData: { [questionId: string]: { [option: string]: number } } = {};

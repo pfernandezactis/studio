@@ -1,4 +1,4 @@
-import { mockForms, type Form, mockFormDetails } from "@/lib/mock-data";
+import { mockForms, type Form, mockFormDetails, type Question } from "@/lib/mock-data";
 
 const FORM_IDS_KEY = "form-ids";
 const DATA_INITIALIZED_KEY = "gore-forms-data-initialized";
@@ -82,4 +82,46 @@ export function loadFormsFromStorage(): Form[] {
     return allForms.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 }
 
-    
+/**
+ * Converts form response data into a CSV formatted string.
+ * @param questions The array of form questions to create headers.
+ * @param responses The array of individual response objects.
+ * @returns A string in CSV format.
+ */
+export function convertToCSV(questions: Question[], responses: any[]): string {
+    if (!questions || questions.length === 0 || !responses || responses.length === 0) {
+        return "";
+    }
+
+    const escapeCell = (cellValue: any): string => {
+        let cell = String(cellValue ?? '');
+
+        // If the cell contains a quote, a comma, or a newline, it needs to be quoted.
+        const needsQuotes = cell.includes(',') || cell.includes('"') || cell.includes('\n') || cell.includes('\r');
+
+        if (needsQuotes) {
+            // Escape existing quotes by doubling them
+            const escapedQuotes = cell.replace(/"/g, '""');
+            // Wrap the entire cell in quotes
+            return `"${escapedQuotes}"`;
+        }
+
+        return cell;
+    };
+
+    // Create header row
+    const headerRow = questions.map(q => escapeCell(q.label)).join(',');
+
+    // Create data rows
+    const dataRows = responses.map(response => {
+        return questions.map(q => {
+            const answer = response.answers[q.id];
+            if (Array.isArray(answer)) {
+                return escapeCell(answer.join('; '));
+            }
+            return escapeCell(answer);
+        }).join(',');
+    });
+
+    return [headerRow, ...dataRows].join('\n');
+}

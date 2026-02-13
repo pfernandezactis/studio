@@ -20,6 +20,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
+import { useToast } from "@/hooks/use-toast"
 
 function FormCardSkeleton() {
   return (
@@ -41,6 +42,7 @@ function FormCardSkeleton() {
 
 export default function DashboardPage() {
   const router = useRouter()
+  const { toast } = useToast()
   const [forms, setForms] = React.useState<Form[]>([])
   const [isLoading, setIsLoading] = React.useState(true)
   const [isCreating, setIsCreating] = React.useState(false)
@@ -65,6 +67,7 @@ export default function DashboardPage() {
 
     // 1. Remove form data from localStorage
     localStorage.removeItem(`form-data-${formToDelete.id}`)
+    localStorage.removeItem(`form-image-${formToDelete.id}`) // Also remove image if it exists
 
     // 2. Update the form ID index
     const formIdsString = localStorage.getItem("form-ids")
@@ -77,24 +80,29 @@ export default function DashboardPage() {
     // 3. Update UI state
     setForms((prev) => prev.filter((f) => f.id !== formToDelete.id))
     
+    toast({
+      title: "Formulario eliminado",
+      description: `"${formToDelete.title}" se ha eliminado correctamente.`,
+    })
+
     // 4. Close dialog and reset state
-    setFormToDelete(null)
     setIsDeleteDialogOpen(false)
-  }, [formToDelete])
+    setFormToDelete(null)
+  }, [formToDelete, toast])
 
   const handleCancelDelete = React.useCallback(() => {
     setIsDeleteDialogOpen(false)
     setFormToDelete(null)
   }, [])
 
-  const handleCreateForm = () => {
+  const handleCreateForm = React.useCallback(() => {
     setIsCreating(true)
 
     // This ensures the UI updates to show the loading state before the main thread
     // is blocked by localStorage writes and navigation prep.
     setTimeout(() => {
       const newId = `form-${Date.now()}`
-      const newForm: Form & { questions: any[]; imageUrl: undefined } = {
+      const newForm = {
         id: newId,
         title: "Nuevo Formulario",
         description: "Descripción del formulario (opcional)",
@@ -102,7 +110,6 @@ export default function DashboardPage() {
         responseCount: 0,
         status: "draft",
         questions: [],
-        imageUrl: undefined,
       }
 
       // 1. Save the new form object
@@ -117,7 +124,7 @@ export default function DashboardPage() {
       // 3. Navigate to the editor
       router.push(`/forms/${newId}/edit`)
     }, 50) // A small delay is sufficient for the UI to repaint.
-  }
+  }, [router])
 
   return (
     <>
