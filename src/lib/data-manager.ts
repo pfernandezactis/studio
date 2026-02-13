@@ -1,27 +1,46 @@
 import { mockForms, type Form, mockFormDetails } from "@/lib/mock-data";
 
 const FORM_IDS_KEY = "form-ids";
+const DATA_INITIALIZED_KEY = "gore-forms-data-initialized";
 
 /**
- * Ensures mock data is seeded into localStorage.
- * It always overwrites existing mock data to ensure consistency with the
- * latest code changes during development.
+ * Ensures mock data is seeded into localStorage on the user's first visit.
+ * This improves performance by avoiding unnecessary synchronous writes on
+ * every page load and prevents overwriting user-created forms.
  */
 export function initializeFormData() {
   if (typeof window === 'undefined') return;
 
-  const formIds = mockForms.map(form => form.id);
+  // If we've already run this, we don't need to do it again.
+  if (localStorage.getItem(DATA_INITIALIZED_KEY)) {
+    return;
+  }
+
+  const mockFormIds = mockForms.map(form => form.id);
   
   mockForms.forEach((form) => {
-    const details = mockFormDetails[form.id as keyof typeof mockFormDetails] ?? [];
-    const dataToStore = {
-      ...form,
-      questions: details,
-    };
-    localStorage.setItem(`form-data-${form.id}`, JSON.stringify(dataToStore));
+    const storageKey = `form-data-${form.id}`;
+    // We only seed data if a form with this ID doesn't already exist.
+    // This prevents overwriting user data or edits.
+    if (!localStorage.getItem(storageKey)) {
+        const details = mockFormDetails[form.id as keyof typeof mockFormDetails] ?? [];
+        const dataToStore = {
+          ...form,
+          questions: details,
+        };
+        localStorage.setItem(storageKey, JSON.stringify(dataToStore));
+    }
   });
   
-  localStorage.setItem(FORM_IDS_KEY, JSON.stringify(formIds));
+  // Merge mock IDs with any potentially existing IDs to create a master list.
+  const existingIdsString = localStorage.getItem(FORM_IDS_KEY);
+  const existingIds = existingIdsString ? JSON.parse(existingIdsString) : [];
+  const allIds = [...new Set([...mockFormIds, ...existingIds])];
+  
+  localStorage.setItem(FORM_IDS_KEY, JSON.stringify(allIds));
+  
+  // Set the flag so we don't run this expensive operation again.
+  localStorage.setItem(DATA_INITIALIZED_KEY, "true");
 }
 
 /**
