@@ -187,6 +187,18 @@ function PublicFormPage() {
   const { theme, setTheme, loading, setLoading } = useFormTheme();
 
   React.useEffect(() => {
+    if (form?.title) {
+      document.title = `GORE RM Forms - ${form.title}`;
+    } else if (form === null) {
+      document.title = `GORE RM Forms - Formulario no encontrado`;
+    }
+    
+    return () => {
+        document.title = 'GORE RM Forms';
+    }
+  }, [form]);
+
+  React.useEffect(() => {
     setLoading(true);
     let themeClass = 'bg-gradient-default-form';
     if (params.id) {
@@ -264,7 +276,7 @@ function PublicFormPage() {
       }, 1000);
   };
 
-  if (loading || form === undefined) {
+  if (loading) {
     return null;
   }
 
