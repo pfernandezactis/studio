@@ -5,7 +5,6 @@ import Image from "next/image"
 import { usePathname } from "next/navigation"
 import {
   LayoutGrid,
-  Settings,
   BarChart3,
   ChevronDown,
 } from "lucide-react"
@@ -44,7 +43,7 @@ export default function AppSidebar() {
     <>
       <SidebarHeader className="p-4 items-center">
         <Link href="/dashboard">
-          <Logo />
+          <Logo variant="inverted" />
         </Link>
       </SidebarHeader>
       <SidebarContent className="p-2">
