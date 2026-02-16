@@ -1,11 +1,12 @@
 "use client";
 
-import React, { createContext, useState, useContext } from 'react';
+import React, { createContext, useState, useContext, useEffect } from 'react';
 import Logo from "@/components/logo";
 import { cn } from '@/lib/utils';
 
 type FormThemeContextType = {
   setTheme: (theme: string) => void;
+  loading: boolean;
   setLoading: (loading: boolean) => void;
 };
 
@@ -23,23 +24,21 @@ export const FormThemeProvider = ({ children }: { children: React.ReactNode }) =
   const [theme, setTheme] = useState('bg-gradient-default-form');
   const [loading, setLoading] = useState(true);
 
-  return (
-    <FormThemeContext.Provider value={{ setTheme, setLoading }}>
-      {/* Loading screen is an overlay now */}
-      {loading && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-100 dark:bg-slate-900">
+  if (loading) {
+    return (
+       <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-100 dark:bg-slate-900">
           <div className="animate-pulse">
-            {/* Logo is bigger as requested and centered */}
             <Logo width={240} height={53} className="grayscale opacity-60" />
           </div>
         </div>
-      )}
-      
-      {/* The main content is always rendered, but hidden during load to prevent deadlock */}
+    )
+  }
+
+  return (
+    <FormThemeContext.Provider value={{ theme, setTheme, loading, setLoading }}>
       <div className={cn(
         "flex flex-col min-h-screen items-center transition-all duration-500", 
-        theme,
-        loading ? "opacity-0" : "opacity-100"
+        theme
       )}>
         <main className="w-full flex-1 flex items-center justify-center p-4 sm:p-6 md:p-8">
           {children}

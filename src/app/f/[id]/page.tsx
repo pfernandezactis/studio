@@ -31,7 +31,7 @@ import { AlertCircle, Star, CheckCircle } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
-import { useFormTheme } from "@/context/form-theme-context";
+import { FormThemeProvider, useFormTheme } from '@/context/form-theme-context';
 
 const formHeaderImage = PlaceHolderImages.find(p => p.id === 'form-header-image');
 
@@ -133,6 +133,22 @@ function renderFormControl(
 }
 
 function SuccessScreen({ formTitle }: { formTitle: string }) {
+  const [countdown, setCountdown] = React.useState(30);
+  const redirectUrl = "https://corporacionrm.cl/panoramas-de-la-ciudad-de-santiago/";
+
+  React.useEffect(() => {
+    if (countdown <= 0) {
+      window.location.href = redirectUrl;
+      return;
+    }
+
+    const timer = setInterval(() => {
+      setCountdown(prevCountdown => prevCountdown - 1);
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, [countdown]);
+
   return (
     <Card className="w-full max-w-2xl text-center overflow-hidden">
       <CardContent className="p-8 sm:p-12">
@@ -147,15 +163,20 @@ function SuccessScreen({ formTitle }: { formTitle: string }) {
           <br />
           han sido enviadas correctamente.
         </p>
-        <Button asChild className="mt-8">
-            <Link href="/">Volver al inicio</Link>
-        </Button>
+        <div className="mt-8">
+            <p className="text-sm text-muted-foreground">
+              Serás redirigido en <span className="font-bold text-foreground">{countdown}</span> segundos...
+            </p>
+            <Button variant="link" asChild className="mt-2">
+                <a href={redirectUrl}>o haz clic aquí para ir ahora</a>
+            </Button>
+        </div>
       </CardContent>
     </Card>
   )
 }
 
-export default function PublicFormPage() {
+function PublicFormPage() {
   const params = useParams<{ id: string }>();
 
   const [form, setForm] = React.useState<Form & { questions?: Question[] } | null | undefined>(undefined);
@@ -323,5 +344,13 @@ export default function PublicFormPage() {
         </form>
       </CardContent>
     </Card>
+  );
+}
+
+export default function FormEditorPage() {
+  return (
+    <FormThemeProvider>
+      <PublicFormPage />
+    </FormThemeProvider>
   );
 }
