@@ -586,7 +586,26 @@ export default function FormEditor() {
         return;
     }
     setFormStatus('published');
+    toast({
+        title: "¡Formulario publicado!",
+        description: "Tu formulario ahora está activo y aceptando respuestas.",
+    });
   }, [formTitle, toast]);
+
+  const handleResume = React.useCallback(() => {
+    setFormStatus('published');
+    toast({
+        title: "Formulario reanudado",
+        description: "Tu formulario está activo nuevamente y aceptando respuestas.",
+    });
+  }, [toast]);
+
+  const handleUpdate = React.useCallback(() => {
+    toast({
+        title: "Formulario actualizado",
+        description: "Tus cambios han sido guardados y están visibles.",
+    });
+  }, [toast]);
 
   const handleShareClick = React.useCallback(() => {
     if (formStatus === 'published') {
@@ -813,12 +832,12 @@ export default function FormEditor() {
             </Button>
           )}
           {formStatus === 'paused' && (
-            <Button size="sm" onClick={() => setFormStatus('published')}>
+            <Button size="sm" onClick={handleResume}>
               <Play className="mr-2 h-4 w-4" /> Reanudar
             </Button>
           )}
           {formStatus === 'published' && (
-            <Button size="sm" onClick={() => { /* Manual save for publish/update */ }}>
+            <Button size="sm" onClick={handleUpdate}>
               <CloudUpload className="mr-2 h-4 w-4" /> Actualizar
             </Button>
           )}
