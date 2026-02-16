@@ -67,26 +67,25 @@ export default function DashboardPage() {
 
     deleteFormFromStorage(formToDelete.id);
 
-    setForms((prev) => prev.filter((f) => f.id !== formToDelete.id))
-    
     toast({
       title: "Formulario eliminado",
       description: `"${formToDelete.title}" se ha eliminado correctamente.`,
     })
     
+    router.refresh();
     setIsDeleteDialogOpen(false); 
-  }, [formToDelete, toast])
+  }, [formToDelete, toast, router])
 
-  const handleOpenChange = (open: boolean) => {
-    setIsDeleteDialogOpen(open)
-    if (!open) {
-      setFormToDelete(null)
-    }
-  }
+  const handleCancelDelete = React.useCallback(() => {
+    setIsDeleteDialogOpen(false);
+    setFormToDelete(null);
+    router.refresh();
+  }, [router]);
 
   const handleCreateForm = React.useCallback(() => {
     setIsCreating(true)
 
+    // Using a short timeout to allow the UI to update to the "creating" state first.
     setTimeout(() => {
       const newId = `form-${Date.now()}`
       const newForm = {
@@ -142,8 +141,8 @@ export default function DashboardPage() {
             ))}
       </div>
 
-      <AlertDialog open={isDeleteDialogOpen} onOpenChange={handleOpenChange}>
-        <AlertDialogContent>
+      <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+        <AlertDialogContent className="bg-card/80 backdrop-blur-sm border-white/20 shadow-soft">
           <AlertDialogHeader>
             <AlertDialogTitle>¿Eliminar formulario?</AlertDialogTitle>
             <AlertDialogDescription>
@@ -152,7 +151,7 @@ export default function DashboardPage() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>
+            <AlertDialogCancel onClick={handleCancelDelete}>
               Cancelar
             </AlertDialogCancel>
             <AlertDialogAction onClick={handleConfirmDelete}>
