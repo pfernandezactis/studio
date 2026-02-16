@@ -134,7 +134,7 @@ function renderFormControl(
 
 function SuccessScreen({ formTitle }: { formTitle: string }) {
   const [countdown, setCountdown] = React.useState(30);
-  const redirectUrl = "https://corporacionrm.cl/panoramas-de-la-ciudad-de-santiago/";
+  const redirectUrl = "https://www.gobiernosantiago.cl/";
 
   React.useEffect(() => {
     if (countdown <= 0) {
@@ -184,7 +184,7 @@ function PublicFormPage() {
   const [answers, setAnswers] = React.useState<Record<string, any>>({});
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [isSubmitted, setIsSubmitted] = React.useState(false);
-  const { setTheme, setLoading } = useFormTheme();
+  const { theme, setTheme, loading, setLoading } = useFormTheme();
 
   React.useEffect(() => {
     setLoading(true);
@@ -264,7 +264,7 @@ function PublicFormPage() {
       }, 1000);
   };
 
-  if (form === undefined) {
+  if (loading || form === undefined) {
     return null;
   }
 
