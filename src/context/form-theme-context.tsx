@@ -25,7 +25,7 @@ export const FormThemeProvider = ({ children }: { children: React.ReactNode }) =
 
   return (
     <FormThemeContext.Provider value={{ setTheme, setLoading }}>
-      <div className={cn("flex flex-col min-h-screen items-center transition-all duration-500", theme)}>
+      <div className={cn("flex flex-col min-h-screen items-center justify-center transition-all duration-500", theme)}>
         <main className="w-full flex-1 flex items-center justify-center p-4 sm:p-6 md:p-8">
           {children}
         </main>
