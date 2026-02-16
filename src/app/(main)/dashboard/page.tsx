@@ -72,15 +72,12 @@ export default function DashboardPage() {
       description: `"${formToDelete.title}" se ha eliminado correctamente.`,
     })
     
-    router.refresh();
-    setIsDeleteDialogOpen(false); 
-  }, [formToDelete, toast, router])
+    window.location.reload();
+  }, [formToDelete, toast])
 
   const handleCancelDelete = React.useCallback(() => {
-    setIsDeleteDialogOpen(false);
-    setFormToDelete(null);
-    router.refresh();
-  }, [router]);
+    window.location.reload();
+  }, [])
 
   const handleCreateForm = React.useCallback(() => {
     setIsCreating(true)
@@ -141,7 +138,7 @@ export default function DashboardPage() {
             ))}
       </div>
 
-      <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+      <AlertDialog open={isDeleteDialogOpen}>
         <AlertDialogContent className="bg-card/80 backdrop-blur-sm border-white/20 shadow-soft">
           <AlertDialogHeader>
             <AlertDialogTitle>¿Eliminar formulario?</AlertDialogTitle>
