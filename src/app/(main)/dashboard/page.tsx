@@ -67,23 +67,19 @@ export default function DashboardPage() {
 
     deleteFormFromStorage(formToDelete.id);
 
-    // Update UI state
     setForms((prev) => prev.filter((f) => f.id !== formToDelete.id))
     
     toast({
       title: "Formulario eliminado",
       description: `"${formToDelete.title}" se ha eliminado correctamente.`,
     })
-
-    // Close the dialog after the action is done
-    setIsDeleteDialogOpen(false)
+    
+    setIsDeleteDialogOpen(false); 
   }, [formToDelete, toast])
 
-  // This handler will now manage closing the dialog from any source (button, Esc, overlay click)
   const handleOpenChange = (open: boolean) => {
     setIsDeleteDialogOpen(open)
     if (!open) {
-      // When dialog is closing, reset the form to delete
       setFormToDelete(null)
     }
   }
@@ -91,8 +87,6 @@ export default function DashboardPage() {
   const handleCreateForm = React.useCallback(() => {
     setIsCreating(true)
 
-    // This ensures the UI updates to show the loading state before the main thread
-    // is blocked by localStorage writes and navigation prep.
     setTimeout(() => {
       const newId = `form-${Date.now()}`
       const newForm = {
@@ -105,18 +99,15 @@ export default function DashboardPage() {
         questions: [],
       }
 
-      // 1. Save the new form object
       localStorage.setItem(`form-data-${newId}`, JSON.stringify(newForm))
 
-      // 2. Update the form ID index
       const formIdsString = localStorage.getItem("form-ids")
       const formIds = formIdsString ? JSON.parse(formIdsString) : []
       formIds.push(newId)
       localStorage.setItem("form-ids", JSON.stringify(formIds))
 
-      // 3. Navigate to the editor
       router.push(`/forms/${newId}/edit`)
-    }, 50) // A small delay is sufficient for the UI to repaint.
+    }, 50)
   }, [router])
 
   return (
