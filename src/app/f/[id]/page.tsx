@@ -33,6 +33,7 @@ import { AlertCircle, Star, CheckCircle } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
+import { useFormTheme } from "@/context/form-theme-context";
 
 const formHeaderImage = PlaceHolderImages.find(p => p.id === 'form-header-image');
 
@@ -164,8 +165,10 @@ export default function PublicFormPage() {
   const [answers, setAnswers] = React.useState<Record<string, any>>({});
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [isSubmitted, setIsSubmitted] = React.useState(false);
+  const { setTheme } = useFormTheme();
 
   React.useEffect(() => {
+    let themeClass = 'bg-gradient-default-form';
     if (params.id) {
         const savedDataString = localStorage.getItem(`form-data-${params.id}`);
         let formData: (Form & { questions?: Question[] }) | null = null;
@@ -173,10 +176,8 @@ export default function PublicFormPage() {
             formData = JSON.parse(savedDataString);
             const savedImageUrl = localStorage.getItem(`form-image-${params.id}`);
             if (savedImageUrl !== null) {
-              // New system is in use. Empty string means no image.
               formData.imageUrl = savedImageUrl || undefined;
             }
-            // If new system not in use (savedImageUrl is null), we rely on the legacy imageUrl if it exists in formData.
         } else {
             const mockForm = mockForms.find((f) => f.id === params.id);
             if (mockForm) {
@@ -185,8 +186,33 @@ export default function PublicFormPage() {
             }
         }
         setForm(formData);
+
+        let effectiveImageUrl = formData?.imageUrl;
+        if (formData && !formData.imageUrl) {
+            const defaultHeader = PlaceHolderImages.find(p => p.id === 'form-header-image');
+            effectiveImageUrl = defaultHeader?.imageUrl;
+        }
+
+        if (effectiveImageUrl) {
+            const cityscapeImage = PlaceHolderImages.find(p => p.id === 'form-header-image');
+            const concertImage = PlaceHolderImages.find(p => p.id === 'form-header-2');
+            const workspaceImage = PlaceHolderImages.find(p => p.id === 'form-header-3');
+
+            if (effectiveImageUrl === cityscapeImage?.imageUrl) {
+                themeClass = 'bg-gradient-santiago-cityscape';
+            } else if (effectiveImageUrl === concertImage?.imageUrl) {
+                themeClass = 'bg-gradient-santiago-concert';
+            } else if (effectiveImageUrl === workspaceImage?.imageUrl) {
+                themeClass = 'bg-gradient-workspace';
+            }
+        }
+        setTheme(themeClass);
     }
-  }, [params.id]);
+
+    return () => {
+        setTheme('bg-gradient-default-form');
+    }
+  }, [params.id, setTheme]);
 
   const handleAnswerChange = (questionId: string, value: any) => {
     setAnswers(prev => ({ ...prev, [questionId]: value }));

@@ -86,3 +86,18 @@ body {
     @apply bg-background text-foreground;
   }
 }
+
+@layer utilities {
+  .bg-gradient-santiago-cityscape {
+    @apply bg-gradient-to-br from-sky-100 via-slate-100 to-amber-50 dark:from-sky-950 dark:via-slate-900 dark:to-amber-950;
+  }
+  .bg-gradient-santiago-concert {
+    @apply bg-gradient-to-br from-indigo-200 via-purple-200 to-pink-200 dark:from-indigo-950 dark:via-purple-950 dark:to-pink-950;
+  }
+  .bg-gradient-workspace {
+      @apply bg-gradient-to-br from-emerald-50 via-stone-100 to-amber-50 dark:from-emerald-950 dark:via-stone-900 dark:to-amber-950;
+  }
+  .bg-gradient-default-form {
+      @apply bg-gradient-to-br from-slate-100 to-gray-200 dark:from-neutral-900 dark:to-stone-950;
+  }
+}
