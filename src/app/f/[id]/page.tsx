@@ -276,7 +276,7 @@ function PublicFormPage() {
       }, 1000);
   };
 
-  if (loading) {
+  if (loading || form === undefined) {
     return null;
   }
 
