@@ -1,5 +1,3 @@
-
-
 "use client";
 
 import Link from "next/link";
@@ -165,9 +163,10 @@ export default function PublicFormPage() {
   const [answers, setAnswers] = React.useState<Record<string, any>>({});
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [isSubmitted, setIsSubmitted] = React.useState(false);
-  const { setTheme } = useFormTheme();
+  const { setTheme, setLoading } = useFormTheme();
 
   React.useEffect(() => {
+    setLoading(true);
     let themeClass = 'bg-gradient-default-form';
     if (params.id) {
         const savedDataString = localStorage.getItem(`form-data-${params.id}`);
@@ -207,12 +206,13 @@ export default function PublicFormPage() {
             }
         }
         setTheme(themeClass);
+        setLoading(false);
     }
 
     return () => {
         setTheme('bg-gradient-default-form');
     }
-  }, [params.id, setTheme]);
+  }, [params.id, setTheme, setLoading]);
 
   const handleAnswerChange = (questionId: string, value: any) => {
     setAnswers(prev => ({ ...prev, [questionId]: value }));
@@ -343,8 +343,3 @@ export default function PublicFormPage() {
     </Card>
   );
 }
-
-
-
-
-    
