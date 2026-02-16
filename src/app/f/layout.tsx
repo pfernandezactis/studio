@@ -6,7 +6,7 @@ export default function PublicFormLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col min-h-screen items-center bg-gradient-to-br from-orange-100 to-amber-200 dark:from-neutral-900 dark:to-stone-950">
+    <div className="flex flex-col min-h-screen items-center bg-gradient-to-br from-slate-100 to-gray-200 dark:from-neutral-900 dark:to-stone-950">
       <main className="w-full flex-1 flex items-center justify-center p-4 sm:p-6 md:p-8">
         {children}
       </main>
