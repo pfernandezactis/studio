@@ -15,14 +15,12 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { MoreHorizontal, BarChart3, Share2, Trash2, Download, Pencil, Copy, Check } from "lucide-react";
+import { MoreHorizontal, BarChart3, Share2, Trash2, Download, Pencil } from "lucide-react";
 import type { Form } from "@/lib/mock-data";
 import { format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { useRouter, usePathname } from "next/navigation";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "./ui/dialog";
 import { useToast } from "@/hooks/use-toast";
-import { Input } from "./ui/input";
 
 type FormCardProps = {
   form: Form;
@@ -38,8 +36,6 @@ const FormCard = React.memo(({ form, onDeleteRequest, onDownloadRequest }: FormC
   const creationDate = format(parseISO(form.createdAt), "dd 'de' MMMM, yyyy", { locale: es });
   const isResultsPage = pathname === '/results';
   
-  const [showShareDialog, setShowShareDialog] = React.useState(false);
-  const [copied, setCopied] = React.useState(false);
   const formUrl = typeof window !== 'undefined' ? `${window.location.origin}/f/${form.id}` : '';
 
   const handleCardClick = React.useCallback((e: React.MouseEvent<HTMLDivElement>) => {
@@ -67,7 +63,11 @@ const FormCard = React.memo(({ form, onDeleteRequest, onDownloadRequest }: FormC
   const handleShareClick = React.useCallback((e: React.MouseEvent) => {
     e.preventDefault();
     if (form.status === 'published') {
-      setShowShareDialog(true);
+      navigator.clipboard.writeText(formUrl);
+      toast({
+        title: "¡Enlace copiado!",
+        description: "El enlace para compartir se ha copiado a tu portapapeles.",
+      });
     } else {
       toast({
         title: "Formulario no publicado",
@@ -75,13 +75,7 @@ const FormCard = React.memo(({ form, onDeleteRequest, onDownloadRequest }: FormC
         variant: "destructive"
       });
     }
-  }, [form.status, toast]);
-
-  const handleCopyUrl = React.useCallback(() => {
-    navigator.clipboard.writeText(formUrl);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  }, [formUrl]);
+  }, [form.status, formUrl, toast]);
 
 
   return (
@@ -150,23 +144,6 @@ const FormCard = React.memo(({ form, onDeleteRequest, onDownloadRequest }: FormC
           )}
         </CardFooter>
       </Card>
-      
-      <Dialog open={showShareDialog} onOpenChange={setShowShareDialog}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Comparte tu formulario</DialogTitle>
-            <DialogDescription>
-              Cualquiera con el enlace podrá ver y responder este formulario.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="flex items-center space-x-2">
-            <Input value={formUrl} readOnly />
-            <Button onClick={handleCopyUrl} size="icon" className="shrink-0" suppressHydrationWarning>
-              {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
     </>
   );
 });

@@ -44,14 +44,6 @@ import {
   CardContent,
 } from "@/components/ui/card"
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog"
-import {
   Popover,
   PopoverContent,
   PopoverTrigger,
@@ -79,7 +71,6 @@ import {
   PlusCircle,
   X,
   Eye,
-  Copy,
   Check,
   Rocket,
   PauseCircle,
@@ -496,7 +487,6 @@ export default function FormEditor() {
   const [saveStatus, setSaveStatus] = React.useState<'saved' | 'saving'>('saved');
   const [isLoaded, setIsLoaded] = React.useState(false);
 
-  const [copied, setCopied] = React.useState(false);
   const formUrl = typeof window !== 'undefined' ? `${window.location.origin}/f/${params.id}` : '';
   const saveTimeoutRef = React.useRef<NodeJS.Timeout>();
 
@@ -598,11 +588,15 @@ export default function FormEditor() {
     setFormStatus('published');
   }, [formTitle, toast]);
 
-  const handleCopyUrl = React.useCallback(() => {
-    navigator.clipboard.writeText(formUrl);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  }, [formUrl]);
+  const handleShareClick = React.useCallback(() => {
+    if (formStatus === 'published') {
+      navigator.clipboard.writeText(formUrl);
+      toast({
+        title: "¡Enlace copiado!",
+        description: "El enlace para compartir se ha copiado a tu portapapeles.",
+      });
+    }
+  }, [formStatus, formUrl, toast]);
 
   const handleAddQuestion = React.useCallback((type: Question['type']) => {
     const newQuestion: Question = {
@@ -785,36 +779,18 @@ export default function FormEditor() {
                 <p>Vista previa</p>
               </TooltipContent>
             </Tooltip>
-
-            <Dialog>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <DialogTrigger asChild>
-                    <Button variant="ghost" size="icon" disabled={formStatus !== 'published'}>
-                      <Share2 className="h-4 w-4" />
-                       <span className="sr-only">Compartir</span>
-                    </Button>
-                  </DialogTrigger>
-                </TooltipTrigger>
-                <TooltipContent>
-                  <p>Compartir</p>
-                </TooltipContent>
-              </Tooltip>
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle>Comparte tu formulario</DialogTitle>
-                  <DialogDescription>
-                    Cualquiera con el enlace podrá ver y responder este formulario.
-                  </DialogDescription>
-                </DialogHeader>
-                <div className="flex items-center space-x-2">
-                  <Input value={formUrl} readOnly />
-                  <Button onClick={handleCopyUrl} size="icon" className="shrink-0" suppressHydrationWarning>
-                    {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-                  </Button>
-                </div>
-              </DialogContent>
-            </Dialog>
+            
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button variant="ghost" size="icon" disabled={formStatus !== 'published'} onClick={handleShareClick}>
+                  <Share2 className="h-4 w-4" />
+                    <span className="sr-only">Compartir</span>
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p>Compartir</p>
+              </TooltipContent>
+            </Tooltip>
             
             {formStatus === 'published' && (
               <Tooltip>
