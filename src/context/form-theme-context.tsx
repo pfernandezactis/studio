@@ -25,22 +25,29 @@ export const FormThemeProvider = ({ children }: { children: React.ReactNode }) =
 
   return (
     <FormThemeContext.Provider value={{ setTheme, setLoading }}>
-      {loading ? (
-        <div className="flex min-h-screen w-full items-center justify-center bg-slate-100 dark:bg-slate-900">
+      {/* Loading screen is an overlay now */}
+      {loading && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-100 dark:bg-slate-900">
           <div className="animate-pulse">
-            <Logo width={200} height={44} className="grayscale opacity-60" />
+            {/* Logo is bigger as requested and centered */}
+            <Logo width={240} height={53} className="grayscale opacity-60" />
           </div>
         </div>
-      ) : (
-        <div className={cn("flex flex-col min-h-screen items-center transition-all duration-500", theme)}>
-          <main className="w-full flex-1 flex items-center justify-center p-4 sm:p-6 md:p-8">
-            {children}
-          </main>
-          <footer className="py-8 w-full max-w-2xl mx-auto flex justify-center items-center text-sm text-muted-foreground px-4">
-              <Logo width={140} height={32} />
-          </footer>
-        </div>
       )}
+      
+      {/* The main content is always rendered, but hidden during load to prevent deadlock */}
+      <div className={cn(
+        "flex flex-col min-h-screen items-center transition-all duration-500", 
+        theme,
+        loading ? "opacity-0" : "opacity-100"
+      )}>
+        <main className="w-full flex-1 flex items-center justify-center p-4 sm:p-6 md:p-8">
+          {children}
+        </main>
+        <footer className="py-8 w-full max-w-2xl mx-auto flex justify-center items-center text-sm text-muted-foreground px-4">
+            <Logo width={140} height={32} />
+        </footer>
+      </div>
     </FormThemeContext.Provider>
   );
 };
