@@ -244,25 +244,7 @@ export default function PublicFormPage() {
   };
 
   if (form === undefined) {
-    return (
-        <Card className="w-full max-w-2xl">
-            <CardHeader>
-                <Skeleton className="h-8 w-3/4" />
-                <Skeleton className="h-4 w-full mt-2" />
-            </CardHeader>
-            <CardContent className="space-y-8 mt-6">
-                <div className="grid w-full items-center gap-3">
-                    <Skeleton className="h-6 w-1/2" />
-                    <Skeleton className="h-10 w-full" />
-                </div>
-                <div className="grid w-full items-center gap-3">
-                    <Skeleton className="h-6 w-1/2" />
-                    <Skeleton className="h-20 w-full" />
-                </div>
-                 <Skeleton className="h-12 w-full sm:w-40" />
-            </CardContent>
-        </Card>
-    );
+    return null;
   }
 
   if (!form || form.status === "draft") {
