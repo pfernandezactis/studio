@@ -24,6 +24,8 @@ body {
     --accent-foreground: 0 0% 98%;
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 0 0% 98%;
+    --success: 140 70% 40%;
+    --success-foreground: 0 0% 100%;
     --border: 240 5.9% 90%;
     --input: 240 5.9% 90%;
     --ring: 210 50% 27%;
@@ -59,6 +61,8 @@ body {
     --accent-foreground: 19 71% 19%;
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 0 0% 98%;
+    --success: 140 60% 50%;
+    --success-foreground: 0 0% 0%;
     --border: 240 3.7% 15.9%;
     --input: 240 3.7% 15.9%;
     --ring: 210 60% 65%;
@@ -77,38 +81,64 @@ body {
     --sidebar-ring: 0 0% 98%;
   }
   .high-contrast {
+    /* Fondo Principal: #000000 */
     --background: 0 0% 0%;
+    /* Texto Primario: #FFFFFF */
     --foreground: 0 0% 100%;
+    /* Card/Popover should match background */
     --card: 0 0% 0%;
     --card-foreground: 0 0% 100%;
     --popover: 0 0% 0%;
     --popover-foreground: 0 0% 100%;
-    --primary: 0 0% 98%;
-    --primary-foreground: 240 5.9% 10%;
-    --secondary: 0 0% 15%;
-    --secondary-foreground: 0 0% 98%;
+
+    /* Acciones (Links): #00FFFF (Cian/Turquesa) */
+    --primary: 180 100% 50%;
+    --primary-foreground: 0 0% 0%; /* Black text on cyan */
+
+    /* Generic secondary background, make it dark gray */
+    --secondary: 0 0% 15%; 
+    --secondary-foreground: 0 0% 100%;
+
+    /* Muted colors */
     --muted: 0 0% 15%;
-    --muted-foreground: 0 0% 65%;
-    --accent: 0 0% 25%;
-    --accent-foreground: 0 0% 98%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 50%;
+    /* Texto Secundario: #FFFF00 (Yellow) */
+    --muted-foreground: 60 100% 50%;
+
+    /* Accent color, also using yellow */
+    --accent: 60 100% 50%;
+    --accent-foreground: 0 0% 0%; /* Black text on yellow */
+
+    /* Error / Alerta: #FF3333 (Rojo brillante) */
+    --destructive: 0 100% 60%;
+    --destructive-foreground: 0 0% 100%; /* White text on red */
+    
+    /* Éxito / Confirmar: #00FF00 (Verde neón) */
+    --success: 120 100% 50%;
+    --success-foreground: 0 0% 0%; /* Black text on green */
+
+    /* Border and Input */
+    --border: 0 0% 100%; /* White border */
     --input: 0 0% 15%;
-    --ring: 0 0% 98%;
-    --chart-1: 0 0% 90%;
-    --chart-2: 30 80% 55%;
-    --chart-3: 280 65% 60%;
-    --chart-4: 19 81% 59%;
-    --chart-5: 210 60% 65%;
+    
+    /* Ring color for focus, use the action color */
+    --ring: 180 100% 50%;
+
+    /* Chart colors */
+    --chart-1: 180 100% 50%; /* Cyan */
+    --chart-2: 60 100% 50%; /* Yellow */
+    --chart-3: 120 100% 50%; /* Green */
+    --chart-4: 280 65% 60%; /* A purple */
+    --chart-5: 340 75% 55%; /* A pink */
+    
+    /* Sidebar can use same colors */
     --sidebar-background: 0 0% 0%;
     --sidebar-foreground: 0 0% 100%;
-    --sidebar-primary: 0 0% 98%;
-    --sidebar-primary-foreground: 240 5.9% 10%;
-    --sidebar-accent: 0 0% 25%;
-    --sidebar-accent-foreground: 0 0% 98%;
-    --sidebar-border: 0 0% 50%;
-    --sidebar-ring: 0 0% 98%;
+    --sidebar-primary: 180 100% 50%;
+    --sidebar-primary-foreground: 0 0% 0%;
+    --sidebar-accent: 60 100% 50%;
+    --sidebar-accent-foreground: 0 0% 0%;
+    --sidebar-border: 0 0% 100%;
+    --sidebar-ring: 180 100% 50%;
   }
 }
 

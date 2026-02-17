@@ -120,7 +120,7 @@ function renderFormControl(
                         key={star}
                         className={cn(
                             "h-7 w-7 cursor-pointer",
-                            star <= ratingValue ? "text-yellow-400 fill-yellow-400" : "text-muted-foreground"
+                            star <= ratingValue ? "text-accent fill-accent" : "text-muted-foreground"
                         )}
                         onClick={() => onChange(star)}
                     />
@@ -155,7 +155,7 @@ function SuccessScreen({ formTitle }: { formTitle: string }) {
         <div className="mx-auto w-fit">
           <Logo />
         </div>
-        <CheckCircle className="mx-auto mt-8 h-16 w-16 text-green-500" />
+        <CheckCircle className="mx-auto mt-8 h-16 w-16 text-success" />
         <h1 className="mt-6 text-2xl font-bold">¡Gracias por participar!</h1>
         <p className="mt-2 text-muted-foreground">
           Tus respuestas para la encuesta <br />
@@ -306,8 +306,8 @@ function PublicFormPage() {
     return (
       <Card className="w-full max-w-2xl p-8 text-center">
         <CardHeader>
-          <div className="w-fit mx-auto bg-amber-100 p-3 rounded-full">
-            <AlertCircle className="h-8 w-8 text-amber-500" />
+          <div className="w-fit mx-auto bg-accent/10 p-3 rounded-full">
+            <AlertCircle className="h-8 w-8 text-accent" />
           </div>
           <CardTitle className="mt-4">Formulario en pausa</CardTitle>
           <CardDescription className="max-w-md mx-auto">
