@@ -78,7 +78,7 @@
     --sidebar-ring: 0 0% 98%;
   }
 
-  .high-contrast {
+  html.high-contrast {
     /* Fondo Principal: #000000 */
     --background: 0 0% 0%;
     /* Texto Primario: #FFFFFF */
@@ -88,46 +88,46 @@
     --card-foreground: 0 0% 100%;
     --popover: 0 0% 0%;
     --popover-foreground: 0 0% 100%;
-
     /* Acciones (Links): #00FFFF (Cian/Turquesa) */
     --primary: 180 100% 50%;
-    --primary-foreground: 0 0% 0%; /* Black text on cyan */
-
+    --primary-foreground: 0 0% 0%;
+    /* Black text on cyan */
     /* Generic secondary background, make it dark gray */
-    --secondary: 0 0% 15%; 
+    --secondary: 0 0% 15%;
     --secondary-foreground: 0 0% 100%;
-
     /* Muted colors */
     --muted: 0 0% 15%;
     /* Texto Secundario: #FFFF00 (Yellow) */
     --muted-foreground: 60 100% 50%;
-
     /* Accent color, also using yellow */
     --accent: 60 100% 50%;
-    --accent-foreground: 0 0% 0%; /* Black text on yellow */
-
+    --accent-foreground: 0 0% 0%;
+    /* Black text on yellow */
     /* Error / Alerta: #FF3333 (Rojo brillante) */
     --destructive: 0 100% 60%;
-    --destructive-foreground: 0 0% 100%; /* White text on red */
-    
+    --destructive-foreground: 0 0% 100%;
+    /* White text on red */
     /* Éxito / Confirmar: #00FF00 (Verde neón) */
     --success: 120 100% 50%;
-    --success-foreground: 0 0% 0%; /* Black text on green */
-
+    --success-foreground: 0 0% 0%;
+    /* Black text on green */
     /* Border and Input */
-    --border: 0 0% 100%; /* White border */
+    --border: 0 0% 100%;
+    /* White border */
     --input: 0 0% 15%;
-    
     /* Ring color for focus, use the action color */
     --ring: 180 100% 50%;
-
     /* Chart colors */
-    --chart-1: 180 100% 50%; /* Cyan */
-    --chart-2: 60 100% 50%; /* Yellow */
-    --chart-3: 120 100% 50%; /* Green */
-    --chart-4: 280 65% 60%; /* A purple */
-    --chart-5: 340 75% 55%; /* A pink */
-    
+    --chart-1: 180 100% 50%;
+    /* Cyan */
+    --chart-2: 60 100% 50%;
+    /* Yellow */
+    --chart-3: 120 100% 50%;
+    /* Green */
+    --chart-4: 280 65% 60%;
+    /* A purple */
+    --chart-5: 340 75% 55%;
+    /* A pink */
     /* Sidebar can use same colors */
     --sidebar-background: 0 0% 0%;
     --sidebar-foreground: 0 0% 100%;
@@ -148,7 +148,6 @@
     font-family: var(--font-body), Arial, Helvetica, sans-serif;
   }
 }
-
 
 @layer utilities {
   .bg-gradient-santiago-cityscape {
