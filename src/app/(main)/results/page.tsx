@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import PageHeader from "@/components/page-header"
-import { type Form, mockResponses, Question } from "@/lib/mock-data"
+import { type Form, type Question } from "@/lib/mock-data"
 import FormCard from "@/components/form-card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Card, CardHeader, CardContent, CardFooter } from "@/components/ui/card"
@@ -54,9 +54,10 @@ export default function ResultsPage() {
     const fullForm = JSON.parse(formString);
     const questions = fullForm.questions as Question[] || [];
     
-    const responses = mockResponses[form.id as keyof typeof mockResponses];
+    const responsesString = localStorage.getItem(`form-responses-${form.id}`);
+    const individualResponses = responsesString ? JSON.parse(responsesString) : [];
 
-    if (!responses || !responses.individual || responses.individual.length === 0) {
+    if (!individualResponses || individualResponses.length === 0) {
         toast({
             variant: "destructive",
             title: "Sin datos",
@@ -65,7 +66,7 @@ export default function ResultsPage() {
         return;
     }
 
-    const csvData = convertToCSV(questions, responses.individual);
+    const csvData = convertToCSV(questions, individualResponses);
     if (!csvData) {
          toast({
             variant: "destructive",

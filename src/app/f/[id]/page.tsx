@@ -267,9 +267,28 @@ function PublicFormPage() {
       }
       
       setIsSubmitting(true);
-      console.log("Form submitted:", answers);
+      
+      // Save response to localStorage
+      const responseId = `resp-${params.id}-${Date.now()}`;
+      const newResponse = {
+        id: responseId,
+        answers: answers
+      };
 
-      // Simulate API call
+      const responsesString = localStorage.getItem(`form-responses-${params.id}`);
+      const existingResponses = responsesString ? JSON.parse(responsesString) : [];
+      existingResponses.push(newResponse);
+      localStorage.setItem(`form-responses-${params.id}`, JSON.stringify(existingResponses));
+
+      // Update response count in form data
+      const formDataString = localStorage.getItem(`form-data-${params.id}`);
+      if (formDataString) {
+          const formData = JSON.parse(formDataString);
+          formData.responseCount = (formData.responseCount || 0) + 1;
+          localStorage.setItem(`form-data-${params.id}`, JSON.stringify(formData));
+      }
+
+      // Simulate API call and show success screen
       setTimeout(() => {
           setIsSubmitting(false);
           setIsSubmitted(true);

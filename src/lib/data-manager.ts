@@ -1,4 +1,4 @@
-import { mockForms, type Form, mockFormDetails, type Question, IndividualResponse } from "@/lib/mock-data";
+import { mockForms, type Form, mockFormDetails, type Question, IndividualResponse, mockResponses } from "@/lib/mock-data";
 
 const FORM_IDS_KEY = "form-ids";
 const DATA_INITIALIZED_KEY = "gore-forms-data-initialized";
@@ -24,8 +24,18 @@ export function initializeFormData() {
     // This prevents overwriting user data or edits.
     if (!localStorage.getItem(storageKey)) {
         const details = mockFormDetails[form.id as keyof typeof mockFormDetails] ?? [];
+        
+        const mockResp = mockResponses[form.id as keyof typeof mockResponses];
+        
+        // Seed responses if they exist in mock data
+        if (mockResp && mockResp.individual && mockResp.individual.length > 0) {
+          localStorage.setItem(`form-responses-${form.id}`, JSON.stringify(mockResp.individual));
+        }
+        
         const dataToStore = {
           ...form,
+          // Sync response count with seeded mock responses.
+          responseCount: (mockResp && mockResp.individual) ? mockResp.individual.length : 0,
           questions: details,
         };
         localStorage.setItem(storageKey, JSON.stringify(dataToStore));
@@ -92,6 +102,8 @@ export function deleteFormFromStorage(formId: string) {
     // 1. Remove form data from localStorage
     localStorage.removeItem(`form-data-${formId}`);
     localStorage.removeItem(`form-image-${formId}`);
+    localStorage.removeItem(`form-responses-${formId}`);
+
 
     // 2. Update the form ID index
     const formIdsString = localStorage.getItem(FORM_IDS_KEY);
