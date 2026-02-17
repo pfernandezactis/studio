@@ -162,4 +162,9 @@ html.high-contrast {
   --sidebar-accent-foreground: 0 0% 0% !important;
   --sidebar-border: 0 0% 100% !important;
   --sidebar-ring: 180 100% 50% !important;
+  
+  *:focus-visible {
+    outline: 3px solid #FFFF00 !important;
+    outline-offset: 2px !important;
+  }
 }

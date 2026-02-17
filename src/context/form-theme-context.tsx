@@ -39,6 +39,12 @@ export const FormThemeProvider = ({ children }: { children: React.ReactNode }) =
   return (
     <FormThemeContext.Provider value={{ theme, setTheme, loading, setLoading }}>
       <TooltipProvider>
+        <a 
+          href="#main-content" 
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:p-3 bg-card text-card-foreground rounded-md shadow-lg z-50 font-semibold"
+        >
+          Saltar al contenido principal
+        </a>
         {/* The children are always in the DOM tree, allowing their useEffect hooks to run. */}
         {/* The visibility of the layout is controlled by the `loading` state. */}
         <div style={{ visibility: loading ? 'hidden' : 'visible' }}>
@@ -46,7 +52,7 @@ export const FormThemeProvider = ({ children }: { children: React.ReactNode }) =
             "flex flex-col min-h-screen items-center transition-all duration-500", 
             isHighContrast ? 'bg-background' : theme
           )}>
-            <main className="w-full flex-1 flex items-center justify-center p-4 sm:p-6 md:p-8">
+            <main id="main-content" className="w-full flex-1 flex items-center justify-center p-4 sm:p-6 md:p-8">
               {children}
             </main>
             <footer className="py-8 w-full max-w-2xl mx-auto flex justify-center items-center text-sm text-muted-foreground px-4">
