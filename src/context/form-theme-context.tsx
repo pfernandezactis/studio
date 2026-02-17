@@ -50,7 +50,28 @@ export const FormThemeProvider = ({ children }: { children: React.ReactNode }) =
               {children}
             </main>
             <footer className="py-8 w-full max-w-2xl mx-auto flex justify-center items-center text-sm text-muted-foreground px-4">
+               <div className="flex items-center gap-4">
                 <Logo width={140} height={32} />
+                {!loading && (
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="rounded-full text-muted-foreground hover:text-foreground"
+                        onClick={() => setIsHighContrast(prev => !prev)}
+                        aria-pressed={isHighContrast}
+                      >
+                        <Contrast className="h-5 w-5" />
+                        <span className="sr-only">Activar/desactivar alto contraste</span>
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent side="top">
+                      <p>{isHighContrast ? 'Desactivar' : 'Activar'} alto contraste</p>
+                    </TooltipContent>
+                  </Tooltip>
+                )}
+              </div>
             </footer>
           </div>
         </div>
@@ -65,26 +86,6 @@ export const FormThemeProvider = ({ children }: { children: React.ReactNode }) =
               <Logo width={240} height={53} className="grayscale opacity-60" />
             </div>
           </div>
-        )}
-
-        {!loading && (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                variant="secondary"
-                size="icon"
-                className="fixed bottom-4 right-4 z-50 rounded-full h-14 w-14 shadow-lg border-2"
-                onClick={() => setIsHighContrast(prev => !prev)}
-                aria-pressed={isHighContrast}
-              >
-                <Contrast className="h-6 w-6" />
-                <span className="sr-only">Activar/desactivar alto contraste</span>
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent side="left">
-              <p>{isHighContrast ? 'Desactivar' : 'Activar'} alto contraste</p>
-            </TooltipContent>
-          </Tooltip>
         )}
       </TooltipProvider>
     </FormThemeContext.Provider>
