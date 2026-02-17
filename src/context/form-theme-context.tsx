@@ -51,7 +51,7 @@ export const FormThemeProvider = ({ children }: { children: React.ReactNode }) =
             </main>
             <footer className="py-8 w-full max-w-2xl mx-auto flex justify-center items-center text-sm text-muted-foreground px-4">
                <div className="flex items-center gap-4">
-                <Logo width={140} height={32} />
+                <Logo width={140} height={32} variant={isHighContrast ? 'inverted' : 'default'} />
                 {!loading && (
                   <Button
                     variant="outline"
