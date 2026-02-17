@@ -44,7 +44,7 @@ export const FormThemeProvider = ({ children }: { children: React.ReactNode }) =
         <div style={{ visibility: loading ? 'hidden' : 'visible' }}>
           <div className={cn(
             "flex flex-col min-h-screen items-center transition-all duration-500", 
-            theme
+            isHighContrast ? 'bg-background' : theme
           )}>
             <main className="w-full flex-1 flex items-center justify-center p-4 sm:p-6 md:p-8">
               {children}
@@ -79,8 +79,8 @@ export const FormThemeProvider = ({ children }: { children: React.ReactNode }) =
         {/* The loading indicator is shown on top when loading is true */}
         {loading && (
           <div className={cn(
-            "fixed inset-0 z-50 flex items-center justify-center bg-slate-100 dark:bg-slate-900",
-            isHighContrast && "bg-background"
+            "fixed inset-0 z-50 flex items-center justify-center",
+            isHighContrast ? "bg-background" : "bg-slate-100 dark:bg-slate-900"
             )}>
             <div className="animate-pulse">
               <Logo width={240} height={53} className="grayscale opacity-60" />
