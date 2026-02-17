@@ -275,8 +275,12 @@ function PublicFormPage() {
           setIsSubmitted(true);
       }, 1000);
   };
+  
+  if (form === undefined) {
+    return null;
+  }
 
-  if (!form || form.status === "draft") {
+  if (form === null || form.status === "draft") {
     return (
       <Card className="w-full max-w-2xl p-8 text-center">
         <CardHeader>
