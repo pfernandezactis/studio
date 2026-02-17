@@ -49,9 +49,9 @@ function renderFormControl(
       return (
         <RadioGroup id={question.id} className="space-y-2" value={value} onValueChange={onChange}>
           {question.options?.map((opt) => (
-            <div key={opt} className="flex items-center space-x-2">
+            <div key={opt} className="flex items-center space-x-3">
               <RadioGroupItem value={opt} id={`${question.id}-${opt}`} />
-              <Label htmlFor={`${question.id}-${opt}`} className="font-normal">
+              <Label htmlFor={`${question.id}-${opt}`} className="font-normal cursor-pointer">
                 {opt}
               </Label>
             </div>
@@ -70,13 +70,13 @@ function renderFormControl(
       return (
         <div id={question.id} className="space-y-2">
           {question.options?.map((opt) => (
-            <div key={opt} className="flex items-center space-x-2">
+            <div key={opt} className="flex items-center space-x-3">
               <Checkbox 
                 id={`${question.id}-${opt}`} 
                 checked={checkedValues.includes(opt)}
                 onCheckedChange={(checked) => handleCheckboxChange(opt, !!checked)}
               />
-              <Label htmlFor={`${question.id}-${opt}`} className="font-normal">
+              <Label htmlFor={`${question.id}-${opt}`} className="font-normal cursor-pointer">
                 {opt}
               </Label>
             </div>
@@ -102,9 +102,9 @@ function renderFormControl(
       return (
         <RadioGroup id={question.id} value={value} onValueChange={onChange} className="space-y-1">
           {question.options?.map((opt) => (
-            <div key={opt} className="flex items-center space-x-2">
+            <div key={opt} className="flex items-center space-x-3">
               <RadioGroupItem value={opt} id={`${question.id}-${opt}`} />
-              <Label htmlFor={`${question.id}-${opt}`} className="font-normal">
+              <Label htmlFor={`${question.id}-${opt}`} className="font-normal cursor-pointer">
                 {opt}
               </Label>
             </div>
@@ -116,14 +116,21 @@ function renderFormControl(
         return (
             <div className="flex items-center gap-1">
                 {[1, 2, 3, 4, 5].map((star) => (
-                    <Star
+                    <button
+                        type="button"
                         key={star}
-                        className={cn(
-                            "h-7 w-7 cursor-pointer",
-                            star <= ratingValue ? "text-accent fill-accent" : "text-muted-foreground"
-                        )}
+                        aria-label={`${star} de 5 estrellas`}
                         onClick={() => onChange(star)}
-                    />
+                        className="p-2 rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                        <Star
+                            className={cn(
+                                "h-8 w-8",
+                                star <= ratingValue ? "text-accent fill-accent" : "text-muted-foreground"
+                            )}
+                            aria-hidden="true"
+                        />
+                    </button>
                 ))}
             </div>
         );
@@ -135,6 +142,27 @@ function renderFormControl(
 function SuccessScreen({ formTitle }: { formTitle: string }) {
   const [countdown, setCountdown] = React.useState(30);
   const redirectUrl = "https://www.gobiernosantiago.cl/";
+
+  React.useEffect(() => {
+    // Play a confirmation sound on mount
+    try {
+      const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
+      if (audioContext) {
+        const oscillator = audioContext.createOscillator();
+        const gainNode = audioContext.createGain();
+        oscillator.connect(gainNode);
+        gainNode.connect(audioContext.destination);
+        oscillator.type = 'sine';
+        oscillator.frequency.setValueAtTime(880, audioContext.currentTime);
+        gainNode.gain.setValueAtTime(0.1, audioContext.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.0001, audioContext.currentTime + 0.3);
+        oscillator.start();
+        oscillator.stop(audioContext.currentTime + 0.3);
+      }
+    } catch (error) {
+      console.warn("Could not play confirmation sound.", error);
+    }
+  }, []);
 
   React.useEffect(() => {
     if (countdown <= 0) {
@@ -239,8 +267,8 @@ function PublicFormPage() {
             }
         }
         setTheme(themeClass);
-        setLoading(false);
     }
+    setLoading(false);
 
     return () => {
         setTheme('bg-gradient-default-form');
@@ -257,6 +285,9 @@ function PublicFormPage() {
 
       for (const question of (form?.questions ?? [])) {
           if (question.required && (answers[question.id] === undefined || answers[question.id] === '' || (Array.isArray(answers[question.id]) && answers[question.id].length === 0))) {
+              if (window.navigator && window.navigator.vibrate) {
+                window.navigator.vibrate(200); // Vibrate for 200ms on error
+              }
               toast({
                   variant: "destructive",
                   title: "Respuesta requerida",

@@ -82,7 +82,7 @@ export default function AppSidebar() {
                     <div className="flex items-center gap-2">
                         {userAvatar && (
                           <Avatar className="h-9 w-9">
-                            <AvatarImage src={userAvatar.imageUrl} alt="Avatar" data-ai-hint={userAvatar.imageHint} />
+                            <AvatarImage src={userAvatar.imageUrl} alt="Avatar de Marcelo Salinas" data-ai-hint={userAvatar.imageHint} />
                             <AvatarFallback>MS</AvatarFallback>
                           </Avatar>
                         )}
