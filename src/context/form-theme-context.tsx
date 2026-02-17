@@ -5,7 +5,7 @@ import Logo from "@/components/logo";
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Contrast } from 'lucide-react';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { TooltipProvider } from '@/components/ui/tooltip';
 
 type FormThemeContextType = {
   theme: string;
@@ -53,23 +53,16 @@ export const FormThemeProvider = ({ children }: { children: React.ReactNode }) =
                <div className="flex items-center gap-4">
                 <Logo width={140} height={32} />
                 {!loading && (
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="rounded-full text-muted-foreground hover:text-foreground"
-                        onClick={() => setIsHighContrast(prev => !prev)}
-                        aria-pressed={isHighContrast}
-                      >
-                        <Contrast className="h-5 w-5" />
-                        <span className="sr-only">Activar/desactivar alto contraste</span>
-                      </Button>
-                    </TooltipTrigger>
-                    <TooltipContent side="top">
-                      <p>{isHighContrast ? 'Desactivar' : 'Activar'} alto contraste</p>
-                    </TooltipContent>
-                  </Tooltip>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="bg-card/80 backdrop-blur-sm"
+                    onClick={() => setIsHighContrast(prev => !prev)}
+                    aria-pressed={isHighContrast}
+                  >
+                    <Contrast className="h-4 w-4 mr-2" />
+                    {isHighContrast ? 'Desactivar alto contraste' : 'Activar alto contraste'}
+                  </Button>
                 )}
               </div>
             </footer>
